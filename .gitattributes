@@ -1,0 +1,7 @@
+.gitattributes text eol=lf
+*.bin binary
+*.png binary
+*.jpg binary
+*.html text eol=lf
+*.js text eol=lf
+*.md text eol=lf

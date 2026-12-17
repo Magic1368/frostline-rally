@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0c1728">
+<meta name="description" content="驾驶 Golf R32 穿越芬兰 32.65 公里的雪地拉力赛段。可切换驾驶视角、跟弯辅助和时段。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' fill='%230b192a' rx='8'/%3E%3Cpath d='M6 32l9-24M14 32l9-24M22 32l9-24' stroke='%23ffc351' stroke-width='5'/%3E%3C/svg%3E">
+<title>雪线 · FROSTLINE — 北境拉力</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{background:#080e15;color:white;margin:0;overflow:hidden;font:14px "Segoe UI","Microsoft YaHei",sans-serif;touch-action:none;user-select:none;cursor:default}
+#world,.layer{display:block;position:fixed;inset:0;width:100%;height:100%}
+#loading{display:grid;place-content:center;background:#0b1018;text-align:center;letter-spacing:.15em;z-index:10;line-height:2.4}
+body.loaded #loading{display:none}
+#err{color:#ffc44c;max-width:90vw;white-space:pre-line}
+#chrome{pointer-events:none;background:linear-gradient(to bottom,#05090e70,transparent 18%,transparent 72%,#03060850 83%,#03070adb);transition:opacity .25s}
+section,header,footer,aside,.line,.controls,button{display:flex;align-items:center}
+header{position:absolute;left:3.1%;right:3.1%;top:max(20px,4vh);justify-content:space-between}
+header,footer,#finish{text-shadow:0 2px 10px #0512207a}
+.brand{font:italic 950 clamp(21px,2vw,32px)/1 Arial,sans-serif;letter-spacing:-.06em;display:flex;align-items:center}
+.brand i{width:0.21em;height:0.73em;display:block;transform:skew(-19deg);background:#ffbf47;margin-right:.085em}
+.brand i:first-child{opacity:.48}.brand i:nth-child(3){margin-right:.3em}
+.sub{font-size:12px;font-weight:600;letter-spacing:.2em;margin-left:20px;padding-left:18px;border-left:1px solid #ffffff72}
+button{pointer-events:auto;cursor:pointer;border:0;color:inherit;background:none;justify-content:center;font:inherit;padding:0}
+button:focus-visible{outline:2px solid #fff;outline-offset:4px}
+svg{width:19px;height:19px;stroke:currentColor;stroke-width:1.75;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.controls{gap:7px;pointer-events:auto}
+.small,.clock{height:40px;background:#0c141eb8;backdrop-filter:blur(12px);border:1px solid #ffffff25;border-radius:5px}
+.small{width:40px}.small:hover,.clock:hover{background:#121d2be0}
+.clock{gap:10px;font-size:13px;letter-spacing:.07em;padding:0 14px}
+.clock svg:first-child{color:#ffbf47}.clock svg:last-child{width:13px}
+#hours{display:none;pointer-events:auto;position:absolute;right:94px;top:50px;width:236px;padding:6px;border-radius:6px;background:#0c141ef5;box-shadow:0 10px 36px #0004;border:1px solid #ffffff29}
+#hours.open{display:block}
+#hours button{width:100%;justify-content:flex-start;gap:12px;border-radius:4px;padding:12px 10px;font-size:13px;letter-spacing:.09em}
+#hours button span{margin-left:auto;font:12px Consolas,monospace;letter-spacing:.04em;opacity:.75}
+#hours button.chosen{background:#ffbf4726;color:#ffcb62}
+#hours button:hover{background:#ffffff15}
+footer{position:absolute;bottom:max(24px,4vh);width:100%;flex-direction:column;gap:19px}
+#go{background:#ffc351;color:#10161c;height:52px;min-width:212px;gap:20px;padding:0 23px;letter-spacing:.18em;font-weight:750;border-radius:4px;box-shadow:0 5px 24px #0a0b112b;transition:transform .2s}
+#go:hover{transform:translateY(-2px);background:#ffce68}
+#go svg{height:17px;width:22px;stroke-width:2.3}
+#go kbd{color:#18120b;border-color:#2b200872}
+kbd{font:600 11px/18px "Segoe UI",sans-serif;letter-spacing:.04em;min-width:20px;padding:0 5px;border:1px solid #ffffff80;border-radius:3px;text-align:center;display:inline-block}
+.help{font-size:12px;color:#f4f5f7e6;gap:20px;letter-spacing:.08em}
+.help b{font-weight:400}.help kbd{margin-right:4px}
+#finish{font-size:13px;letter-spacing:.16em;padding-bottom:1px}
+.hidden{display:none!important}
+#running{display:none;pointer-events:none;position:absolute;inset:0;color:white}
+#progress{position:absolute;top:0;left:0;height:3px;background:#ffc351;box-shadow:0 0 7px #ffb23080}
+#readout{position:absolute;left:3%;bottom:4%;font:italic 800 35px Arial;text-shadow:0 1px 7px #000}
+#readout em{font-size:11px;letter-spacing:.05em;margin-left:6px;font-style:normal}
+#remaining{position:absolute;right:3%;bottom:4.5%;font:600 18px Consolas,monospace;letter-spacing:.04em;text-shadow:0 2px 6px #000}
+#touch{position:absolute;bottom:8%;width:100%;justify-content:space-between;padding:0 4%;display:none}
+#touch button{min-height:54px;min-width:65px;background:#0d161e9c;border:1px solid #fff6;border-radius:7px;margin:4px;font-size:16px;font-weight:600;pointer-events:auto}
+#touch button:active{color:#ffbf47;background:#412e16bb}
+body.active #running{display:block}
+body.active #chrome{opacity:0;visibility:hidden}
+body.clean #chrome,body.clean #running{display:none}
+@media(pointer:coarse){body.active #touch{display:flex}#readout,#remaining{bottom:1.5%}.help,#go kbd{display:none}}
+@media(max-height:520px){.help,.sub{display:none}#go{height:42px}header{top:12px}footer{bottom:16px}.clock,.small{height:34px}.small{width:34px}#hours{right:82px;top:40px}}
+@media(max-width:680px){.sub,#full,.help{display:none}.clock{font-size:11px;gap:4px;padding:0 8px}#hours{right:0}#go{min-width:162px;height:46px}.brand{font-size:18px}}
+
+/* Keep the cluster clear, including when paused. */
+footer{left:3.1%;right:3.1%;bottom:max(21px,3.6vh);width:auto;flex-direction:row;justify-content:space-between;align-items:end}
+.help{align-items:flex-start;display:grid;grid-template-columns:auto auto;gap:8px 17px}
+.help b:last-child{display:none}
+#finish{position:absolute;bottom:calc(100% + 9px);left:0}
+#readout{font:700 14px Consolas,monospace;word-spacing:-.09em;display:none}
+#chrome{background:linear-gradient(to bottom,#05090e70,transparent 16%,transparent 74%,#03070a4a)}
+@media(max-width:1024px){.help{display:flex;flex-direction:column;gap:5px}.help b:nth-child(n+3){display:none}#go{min-width:146px;padding:0 13px;height:41px;gap:13px}#go kbd{display:none}}
+@media(max-width:760px),(max-height:520px),(pointer:coarse){.help{display:none}#go{min-width:108px;font-size:12px;height:36px;gap:6px;padding:0 9px}#finish{font-size:11px;max-width:24vw}#touch button{min-width:49px}}
+@media(max-width:670px) and (orientation:portrait){#readout{display:block;bottom:2%;font-size:12px}#remaining{font-size:14px}#touch{bottom:12%}footer{align-items:center;justify-content:center}#finish{left:auto;max-width:100%}}
+
+#hours{right:141px}
+#attribution{color:#f0f4fb;background:#101820f5;border:1px solid #ffffff2d;border-radius:10px;width:min(450px,91vw);padding:26px;box-shadow:0 12px 60px #0007;line-height:1.75}
+#attribution::backdrop{background:#05080d94}
+#attribution h2{margin:0;font-size:18px}#attribution p{color:#c6d1de;font-size:14px}#attribution a{color:#ffcb69}#closeCredit{background:#ffc351;color:#121620;border-radius:4px;padding:8px 21px;font-weight:bold;margin:16px 0 0 auto}
+@media(max-height:520px){#hours{right:123px}}
+@media(max-width:680px){#hours{right:0}}
+@media(max-width:430px){.controls{gap:4px}.small{width:32px;height:34px}.brand{font-size:15px}.clock{font-size:10.5px;height:34px}.clock svg:first-child{display:none}}
+
+#cam svg,#liveCam svg{width:19px;height:19px;display:block;color:#ffca63}
+#cam[aria-pressed=true],#liveCam[aria-pressed=true]{border-color:#ffcb70a8}
+#liveCam{position:absolute;top:max(15px,3.8vh);right:3.1%;height:36px;pointer-events:auto;opacity:.83;gap:9px;padding:0 11px}
+#liveCam:hover{opacity:1}
+body.external #remaining{top:max(24px,calc(3.8vh + 9px));bottom:auto;right:calc(3.1% + 98px)}
+body.external #readout,body.external:has(.folded) .help{display:none}
+body.external:has(.folded) #chrome{background:linear-gradient(to bottom,#05090e6b,transparent 21%,transparent 80%,#03070a21)}
+@media(max-width:930px),(max-height:520px){#cam span,#cam kbd{display:none}#cam{padding:0;width:36px}.sub{display:none}}
+@media(max-width:530px){#cam{width:32px;padding:0}#liveCam kbd{display:none}body.external #remaining{right:calc(3.1% + 58px)}}
+@media(max-width:395px){.brand{font-size:13px}.brand i{display:none}.controls{gap:3px}.clock{padding:0 6px}#cam,.small{width:29px}}
+@media(max-width:345px){header .brand{display:none}header{justify-content:flex-end}}
+#panel{position:absolute;left:3.1%;right:3.1%;bottom:calc(max(21px,3.6vh) + 73px);pointer-events:auto;z-index:1}
+header{z-index:4}
+#chrome{background:linear-gradient(180deg,#070e1966,transparent 19%,transparent 54%,#08121c22 63%,#08111bef 100%)}
+#trackLine,.navhelp{display:flex;align-items:center}
+#trackLine{margin:0 0 10px;text-shadow:0 1px 5px #030910}
+#pickerButton{gap:10px;letter-spacing:.08em;background:#0c141eb8;backdrop-filter:blur(12px);padding:9px 12px;border-radius:4px;border:1px solid #ffffff24}
+#pickerButton svg:first-child,#currentCourse{color:#ffca63}
+#pickerButton svg:last-child{width:14px}
+#currentCourse{display:none}
+#source{color:#e3e7eb;font:11px Arial,sans-serif;text-decoration:none;margin-left:auto}
+#source:hover{text-decoration:underline}
+.navhelp{margin-left:16px;gap:4px;font-size:12px}
+#grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(8px,1vw,20px)}
+.stage{isolation:isolate;position:relative;height:clamp(120px,17.8vh,236px);overflow:hidden;justify-content:flex-start;align-items:end;border-radius:5px;background:#17202b;box-shadow:0 7px 12px #02080e3b;transition:transform .18s;text-align:left}
+.stage:after,.stage:before,.stage img{content:"";position:absolute;inset:0;object-fit:cover;width:100%;height:100%;z-index:-2}
+.stage img{object-position:50% 55%;filter:saturate(.89)}
+#stage2 img{object-position:70% 100%}
+.stage:before{background:linear-gradient(90deg,#03091078,transparent 78%),linear-gradient(0deg,#060e19f5,#060d1770 42%,transparent 79%);z-index:-1}
+.stage:after{z-index:2;box-shadow:inset 0 0 0 1px #cddff339;border-radius:5px}
+.stage[aria-pressed=true]:after{box-shadow:inset 0 0 0 3px #ffc351}
+.stage:hover{transform:translateY(-3px)}
+.label{position:absolute;top:10%;left:5%;display:flex;gap:6px;align-items:center;background:#0a1321dd;border-radius:3px;padding:5px 8px;font-size:12px;letter-spacing:.1em}
+.label i{width:16px;height:11px;background:linear-gradient(90deg,transparent 28%,#fcca1d 28% 42%,transparent 42%),linear-gradient(#0966a5 40%,#fcca1d 40% 60%,#0966a5 60%)}
+#stage1 i{background:linear-gradient(90deg,transparent 28%,#16459a 28% 45%,transparent 45%),linear-gradient(white 37%,#16459a 37% 63%,white 63%)}
+#stage2 i{background:linear-gradient(90deg,#103690 33%,white 33% 67%,#e13942 67%)}
+#stage3 i{background:linear-gradient(110deg,transparent 15%,#ffbf47 15% 29%,transparent 29% 43%,#ffbf47 43% 57%,transparent 57% 71%,#ffbf47 71% 85%,transparent 85%)}
+.stage[aria-pressed=true] .label{background:#ffc351;color:#141921;font-weight:700}
+.stage[aria-pressed=true] i{box-shadow:0 0 0 1px #0002}
+#stage3[aria-pressed=true] i{filter:brightness(.3)}
+.caption{display:grid;gap:3px;padding:0 0 clamp(10px,1.55vh,24px) 5%;text-shadow:0 1px 6px #020810}
+.caption span{font:italic 700 clamp(10px,.86vw,16px) Arial;letter-spacing:.1em;text-transform:uppercase}
+.caption strong{font-size:clamp(17px,1.53vw,32px);letter-spacing:.055em;line-height:1.2}
+.caption small{font-size:clamp(11px,.81vw,16px);color:#e4e7ef;letter-spacing:.09em}
+.stage svg{width:29%;height:auto;position:absolute;right:5%;bottom:12%;stroke-width:2.6;filter:drop-shadow(0 1px 3px #000)}
+.stage[aria-pressed=true] svg{stroke:#ffc351}
+#panel.folded #grid,#panel.folded #source,.folded .navhelp{display:none}
+#panel.folded{right:auto}#panel.folded #trackLine{margin:0}
+.folded #currentCourse,.switching #currentCourse{display:block}
+.folded #pickerButton svg:last-child{transform:rotate(180deg)}
+.switching .stage,#go:disabled{opacity:.65;cursor:progress}
+#finish{left:calc(100% / 4 + 4px);bottom:14px;max-width:none;white-space:nowrap}
+#attribution{max-height:86vh;overflow-y:auto;touch-action:pan-y;width:min(570px,91vw)}
+#saveRoutes{color:#ffcb69;font-size:13px;text-decoration:underline}
+@media(max-width:1024px){#panel{bottom:calc(max(21px,3.6vh) + 59px)}.stage svg{width:25%}}
+@media(max-width:860px),(max-height:590px){
+ #panel{bottom:66px}.stage{height:105px}.caption span{font-size:9px}.caption small{font-size:10px}.caption strong{font-size:16px}
+ .label{top:8px;font-size:10px;padding:3px 5px}.stage svg{width:24%;bottom:10%}#trackLine{margin-bottom:7px}
+ #pickerButton{padding:6px 8px;font-size:12px}.navhelp{display:none}#source{font-size:10px}#finish{bottom:10px;left:34%}
+}
+@media(max-height:460px){
+ #panel{bottom:54px}.stage{height:23vh;min-height:66px}.caption small{display:none}.caption{padding-bottom:7px}.caption strong{font-size:14px}
+ #pickerButton{padding:3px 7px}footer{bottom:10px}#trackLine{margin-bottom:5px}
+}
+@media(max-width:670px) and (orientation:portrait){
+ #grid{grid-template-columns:1fr 1fr}.stage{height:clamp(84px,14vh,150px)}
+ #finish{position:static;margin:0;font-size:10px;letter-spacing:0}footer{gap:7px}
+ #pickerButton{gap:5px;letter-spacing:0}#panel.folded{left:50%;transform:translateX(-50%);white-space:nowrap}
+}
+@media(max-width:590px) and (orientation:landscape){.stage svg,.caption span{display:none}}
+@media(pointer:coarse){.navhelp{display:none}}
+
+#resume{pointer-events:auto;font-size:13px;background:#0e1a27d9;border:1px solid #d8ebff5c;border-radius:4px;height:44px;padding:0 16px;margin-right:auto;letter-spacing:.05em}
+#navBox{position:absolute;left:3.1%;top:max(15px,3.8vh);display:flex;flex-direction:column;align-items:start;gap:8px;text-shadow:0 2px 4px #050d1b;color:white}
+#roadInfo{display:flex;align-items:center;background:linear-gradient(110deg,#071829ed,#0b1c32b5);border-left:3px solid #ffbe42;border-radius:3px;padding:10px 15px 10px 10px;gap:7px;box-shadow:0 5px 26px #02172e21}
+#roadInfo>div{display:grid;gap:5px}
+#roadInfo em{color:#ffc457;font:italic 800 12px Arial;letter-spacing:.09em}
+#trip{font:700 15px Consolas,monospace}
+#partial{font-size:11px;color:#e7ecf4;letter-spacing:.03em}
+#lineMap{width:81px;height:77px}
+#cue{display:flex;align-items:center;gap:12px;background:#0a1726cf;border-radius:4px;padding:4px 13px 6px 8px}
+#noteDir{font:700 31px "Segoe UI Symbol";color:#9ce7c7}
+#cue.alert #noteDir,#cue.alert #noteName{color:#ffc456}
+#noteName{font-size:15px;font-weight:bold;letter-spacing:.07em}
+#noteMeters{font:600 14px Consolas}
+#action{position:absolute;left:50%;transform:translateX(-50%);top:12%;background:#0b1724cf;color:#ffcb60;text-align:center;border-bottom:2px solid #ffbf47;font-weight:700;padding:8px 16px;letter-spacing:.09em;border-radius:4px}
+#pause{position:absolute;pointer-events:auto;right:calc(3.1% + 82px);top:max(15px,3.8vh);height:36px;width:36px;font-size:13px;letter-spacing:-1px}
+#running #remaining{top:max(64px,calc(3.8vh + 49px));bottom:auto;right:3.1%;font:700 20px Consolas,monospace;text-shadow:0 1px 4px #09121c,0 2px 12px #09121c}
+body:not(.long) #navBox{display:none}
+#stage1 .label:after{content:"全程";font-weight:700;margin-left:4px;padding-left:7px;border-left:1px solid currentColor}
+#stage1 .caption small{color:#ffcd64;font-weight:700}
+body.external:has(.folded) #finish{background:#081119bd;padding:9px 13px;border-radius:4px}
+#finish{font-size:13px;letter-spacing:.05em}
+@media(min-width:1025px){.help{display:grid;grid-template-columns:auto auto auto;gap:7px 14px}.help b:last-child{display:block}}
+@media(max-width:1100px){#resume{font-size:11px;height:38px;padding:0 9px}.sub{font-size:10px;letter-spacing:.06em;margin-left:9px;padding-left:9px}}
+@media(max-width:850px),(max-height:560px){
+ #navBox{gap:5px}#roadInfo{gap:3px;padding:6px 9px 6px 4px}#roadInfo>div{gap:3px}
+ #trip{font-size:12px}#partial{font-size:10px}#roadInfo em{font-size:10px}#lineMap{width:50px;height:49px}
+ #cue{font-size:11px;gap:7px;padding:3px 9px}#noteDir{font-size:21px}#noteName,#noteMeters{font-size:12px}
+ #action{font-size:12px;padding:5px 10px;top:9%}
+ #running #remaining{font-size:16px}#finish{font-size:10px;letter-spacing:0}#touch button{font-size:13px;min-width:40px;min-height:46px}
+}
+@media(max-width:530px){#pause{right:calc(3.1% + 48px)}#action{top:21%}#finish{font-size:9px;white-space:normal}#resume{margin:0}#lineMap{width:43px;height:48px}#touch button{margin:2px;min-width:39px}#touch{padding:0 2%}}
+@media(max-height:559px),(min-aspect-ratio:2/1){body.external.long #navBox{left:calc(2.2% + 172px)}body.external.long #action{top:34%}}
+@media(max-height:440px){#touch{bottom:2%}}
+@media(max-width:420px){#navBox{left:2.4%}}
+#result{position:absolute;left:3.1%;top:17%;padding:20px 24px;font:14px "Segoe UI","Microsoft YaHei",sans-serif;background:#071526ed;box-shadow:0 8px 44px #05102046;border-left:3px solid #ffc34d;border-radius:5px;width:min(345px,41vw);pointer-events:auto;max-height:55vh;overflow:auto;touch-action:pan-y}
+#result div{display:flex;justify-content:space-between;gap:7px;font:13px Consolas,monospace;color:#bed0e3;border-top:1px solid #ffffff19;padding:9px 0}
+#result em,#result h2{color:#ffc34d}#result strong{color:white}#result h2{margin:7px 0;font-size:24px}#result p{margin:9px 0;font-size:13px}
+body:has(#panel:not(.folded)) #result{display:none}
+body.long.external:has(.folded) #panel{bottom:calc(max(21px,3.6vh) + 71px)}
+#carLabel{position:absolute;top:calc(max(20px,4vh) + 52px);left:3.1%;text-shadow:0 1px 9px #0b1728;font:italic 800 15px Arial;letter-spacing:.05em;padding:7px 12px;background:#0c1521be;border-left:3px solid #ffc34d;border-radius:2px}
+#carLabel span{color:#fdca57;font-style:normal;font-size:13px;margin-left:12px;letter-spacing:.02em}
+#keysTip{position:absolute;left:3.1%;bottom:calc(max(21px,3.6vh) + 124px);display:flex;align-items:center;gap:9px;font-size:12px;text-shadow:0 0 3px #000;background:#06101fab;padding:6px 10px;border-radius:4px}
+body:has(#panel:not(.folded)) #keysTip,body:has(#result:not(.hidden)) #keysTip,body:not(.external) #keysTip{display:none}
+@media(max-width:910px),(max-height:615px){#keysTip{display:none}#carLabel{font-size:12px}#result{top:23%;padding:12px;width:305px;max-height:44vh}#result div{padding:4px 0;font-size:12px}#result h2{font-size:18px}#result p{font-size:11px}}
+@media(max-width:540px){#carLabel{top:65px;font-size:11px}#carLabel span{font-size:11px}#result{width:92%;top:19%}body.external.long:has(.folded) #panel{bottom:75px}}
+@media(max-height:530px){#carLabel{display:none}body.external.long:has(.folded) #panel{bottom:55px}#result{max-height:42vh}}
+.assist{padding:0 12px;gap:9px;font-size:14px;letter-spacing:.04em;white-space:nowrap}
+.trackSwitch{display:flex;align-items:center;justify-content:flex-end;position:relative;width:44px;height:22px;border-radius:11px;background:#425367;color:#fff;font-size:12px;letter-spacing:0;font-weight:700;padding:0 7px;transition:background .15s}
+.trackSwitch:before{content:"";position:absolute;height:14px;width:14px;border-radius:50%;left:4px;background:currentColor;transition:transform .15s}
+.assist[aria-pressed=true] .trackSwitch{justify-content:flex-start;color:#17212a;background:#ffc351}
+.assist[aria-pressed=true] .trackSwitch:before{transform:translateX(22px)}
+#liveAssist,#recover{position:absolute;right:calc(3.1% + 126px);top:max(15px,3.8vh);height:36px}
+#recover{top:max(59px,calc(3.8vh + 44px));height:32px;font-size:13px;gap:8px}
+#loading .brand{justify-content:center}#loading{background:radial-gradient(ellipse at 50% 40%,#182b40,#080e15 80%)}
+@media(max-width:1130px){.sub{display:none}}
+@media(max-width:830px),(max-height:520px){.assist kbd,#recover kbd{display:none}.assist{height:34px;padding:0 8px;gap:6px;font-size:13px}}
+@media(max-width:680px){.assist .wideLabel{display:none}#clock span{display:none}#clock svg:first-child{display:block}#clock svg:last-child{display:none}#clock{width:34px;padding:0}#hours{right:0}#sound,#cam,#credit,#clock{height:34px;width:32px}#action{top:26%}}
+@media(max-width:530px){#liveAssist,#recover{right:calc(3.1% + 92px)}#recover{padding:0 9px;font-size:12px}#running #remaining{font-size:14px}#roadInfo em{display:none}#lineMap{width:40px}#roadInfo{padding:4px}#partial{font-size:9px}#trip{font-size:11px}#action{top:20%}}
+@media(max-width:410px){header .brand{font-size:12px}#roadInfo>div{display:none}#lineMap{width:53px;height:50px}.assist{font-size:12px;padding:0 6px;gap:4px}.controls{gap:3px}#cue{padding:2px 5px;gap:4px}}
+@media(max-width:680px) and (max-height:559px){body.external.long #navBox{left:2.4%;top:112px}#action{top:37%}}
+@media(max-width:680px) and (orientation:portrait){
+ #carLabel{top:calc(max(20px,4vh) + 44px)}
+ #panel:not(.folded),body.long.external:has(.folded) #panel{bottom:calc(max(21px,3.6vh) + 49px)}
+}
+
+</style>
+</head>
+<body class="external">
+<canvas id="world" aria-label="雪地拉力驾驶视角"></canvas>
+<div id="chrome" class="layer">
+<header>
+<section><div class="brand"><i></i><i></i><i></i>FROSTLINE</div><div class="sub" id="subhead">雪线　/　10 秒试驾</div></section>
+<section class="controls"><button id="cam" class="clock" aria-label="切换第三人称" aria-pressed="false" title="切换第三人称（C）"><svg viewBox="0 0 24 24"><path d="M4 7h3l2-3h6l2 3h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg><span id="camText">第三人称</span><kbd>C</kbd></button>
+<button class="clock" id="clock" title="选择时段（T）" aria-expanded="false"></button>
+<button class="small" id="sound" aria-label="切换声音" title="声音（M）"></button>
+<button class="small" id="credit" aria-label="赛道、照片与录音来源" title="赛道、照片与录音来源"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8v.3"/></svg></button>
+<button class="small" id="full"  title="全屏（F）" aria-label="全屏"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"/></svg></button>
+</section>
+<aside id="hours"></aside>
+</header>
+<nav id="panel" aria-label="选择赛道">
+ <div id="trackLine"><button id="pickerButton" aria-expanded="true" aria-controls="grid" title="展开或收起赛道">
+ <svg viewBox="0 0 24 24"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zm6-3v15m6-12v15"/></svg>
+ <b>选择赛道</b><span id="currentCourse" aria-live="polite"></span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+ <div class="navhelp"><kbd>Q</kbd> <kbd>E</kbd>　切换赛道</div>
+ <a id="source" target="_blank" href="https://www.openstreetmap.org/copyright" rel="noopener noreferrer">© OpenStreetMap contributors</a>
+ </div>
+ <div id="grid"></div>
+</nav>
+
+<div id="carLabel">GOLF R32　 <span>RED BULL　/　17</span></div>
+<div id="keysTip"><kbd>W</kbd> 油门 <kbd>S</kbd> 刹车 <kbd>A</kbd><kbd>D</kbd> 转向 <kbd>Shift</kbd> 手刹</div>
+<div id="result" class="hidden"></div>
+<footer>
+<div class="hidden" id="finish"></div>
+<button id="go"><svg viewBox="0 0 24 24"><path d="m5 5 7 7-7 7m8-14 7 7-7 7"/></svg><span id="cta">开始驾驶</span><kbd>SPACE</kbd></button>
+<button id="resume" class="hidden">续跑</button><section class="help"><b><kbd>Shift</kbd> 手刹</b><b><kbd>A</kbd><kbd>D</kbd> 转向</b><b><kbd>W</kbd><kbd>S</kbd> 油门 / 刹车</b><b><kbd>T</kbd> 时段</b><b><kbd>R</kbd> 重来</b><b><kbd>H</kbd> 隐藏界面</b></section>
+</footer>
+</div>
+<div id="running">
+<button id="liveAssist" class="clock assist" aria-pressed="true" aria-keyshortcuts="G"></button>
+<button id="recover" class="clock hidden" title="回到当前路段中央，停车并保留用时（B）" aria-keyshortcuts="B">回到赛道<kbd>B</kbd></button>
+<button class="small" id="pause" aria-label="暂停" title="暂停（空格）">❚❚</button>
+<div id="action" class="hidden"></div><div id="navBox"><div id="roadInfo"><canvas id="lineMap" width="220" height="208"></canvas><div><em>SARRIOJÄRVI　 /　 EK 12</em><span id="trip"></span><span id="partial"></span></div></div>
+<div id="cue"><b id="noteDir"></b><strong id="noteName"></strong><span id="noteMeters"></span></div></div><button id="liveCam" class="clock" aria-label="切换第三人称" aria-pressed="false" title="切换第三人称（C）"><svg viewBox="0 0 24 24"><path d="M4 7h3l2-3h6l2 3h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg><kbd>C</kbd></button><div id="progress"></div><div id="readout" role="meter" aria-label="驾驶舱仪表读数"></div><div id="remaining"></div>
+<div id="touch"><section><button data-key="KeyA">◀</button><button data-key="KeyD">▶</button></section><section><button data-key="ShiftLeft">手刹</button><button data-key="KeyS">刹车</button><button data-key="KeyW">油门</button></section></div></div>
+<div id="loading" class="layer"><span class="brand"><i></i><i></i><i></i>FROSTLINE</span><span style="font-size:14px;margin-top:16px" id="status">正在载入雪林</span><progress id="meter" value="0" max="1" aria-label="加载进度" style="accent-color:#ffc351;width:100%;height:7px;margin:8px auto"></progress><div id="err"></div></div>
+<dialog id="attribution"><h2>实车录音　/　Ford Focus RS WRC</h2>
+<p>Ed Pond（Edvvc）于 2010 年在古德伍德速度节录制了这段赛车起步声。<a href="https://commons.wikimedia.org/wiki/File:Ford_Focus_RS_WRC_(2010).ogg" target="_blank" rel="noopener noreferrer">收听原作 Ford Focus RS WRC (2010)</a></p>
+<p>游戏从车外实录中截取了引擎和排气声，进行均衡、循环、变调和混音，并叠加程序生成的风噪和轮胎声。原录音和改编音频均采用 <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 3.0</a> 许可。</p>
+<h2>Golf R32 · Red Bull 主题涂装</h2>
+<p>车身模型由 <a href="https://sketchfab.com/3d-models/golf-r32-8171332b39be45e896a7fdf3c3e66354" target="_blank" rel="noopener noreferrer">Nick Broad 的 Golf R32</a> 改编，按 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a> 使用。已变换几何、分离轮组、裁出车头并重新制作材质、车灯和涂装。<a href="https://www.redbull.com/v3/resources/images/client/header/redbullcom-logo_double-with-text.svg" target="_blank" rel="noopener noreferrer">红牛标识</a> 来自品牌网站。本作为非官方演示，品牌标识归各自权利人所有。</p>
+<p>五挡和 201 km/h 极速参考<a href="https://toyotagazooracing.com/wrc/cars/2026/" target="_blank" rel="noopener noreferrer">丰田 Rally1 规格</a>。动力和侧滑均按游戏参数模拟，驾驶舱为通用赛车资产。</p>
+<h2>赛道与高程 · Routes and elevation</h2>
+<p>芬兰全程参考 2026 年北极拉普兰拉力赛 EK12 的 32.65 公里线路。根据路书估算计时线，约 2.52 公里有地形瓦片覆盖，其他路段坡度依据周边湖泊海拔模拟。可下载数据中 fullStage 为本次完整路线。</p>
+<p>© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener noreferrer">ODbL 1.0</a>。三段道路按中心线坐标插值，地表高程经采样和平滑处理，沿途环境为美术重建。原创雪林为虚构场景。</p>
+<p><a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener noreferrer">Mapzen Terrarium</a> · <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener noreferrer">数据来源与许可 / Data credits</a>。Europe terrain data produced using Copernicus data and information funded by the European Union - EU-DEM layers.</p>
+<p><strong>科林跳台</strong> Colin’s Crest · Vargåsen · <a href="https://rallysweden.com/wp-content/uploads/2019/01/safety-map-ss11.pdf" target="_blank" rel="noopener noreferrer">Rally Sweden 2019 SS11</a> · <a href="https://www.openstreetmap.org/way/62094249" target="_blank" rel="noopener noreferrer">OSM 62094249</a> · <a href="https://api.openstreetmap.org/api/0.6/way/62094249/full" target="_blank" rel="noopener noreferrer">路网 XML</a> · <a href="https://s3.amazonaws.com/elevation-tiles-prod/terrarium/13/4398/2378.png" target="_blank" rel="noopener noreferrer">高程 PNG</a></p>
+<p><strong>萨里奥湖</strong> Sarriojärvi · Nuutintie · <a href="https://arcticrally.fi/wp-content/uploads/2026/01/ArcticLaplandRally_official_254x365_2026_LOW.pdf#page=24" target="_blank" rel="noopener noreferrer">Arctic Lapland Rally 2026 EK12</a> · <a href="https://www.openstreetmap.org/way/24579707" target="_blank" rel="noopener noreferrer">OSM 24579707</a> · <a href="https://api.openstreetmap.org/api/0.6/way/24579707/full" target="_blank" rel="noopener noreferrer">路网 XML</a> · <a href="https://s3.amazonaws.com/elevation-tiles-prod/terrarium/13/4714/2035.png" target="_blank" rel="noopener noreferrer">高程 PNG</a></p>
+<p><strong>图里尼山口</strong> Col de Turini · M70 · <a href="https://acm.mc/en/archives-wrc/rallye-automobile-monte-carlo-2/spectators-area/maps/" target="_blank" rel="noopener noreferrer">Rallye Monte-Carlo 2026 SS15/17</a> · <a href="https://www.openstreetmap.org/way/1040749069" target="_blank" rel="noopener noreferrer">OSM 1040749069</a> · <a href="https://api.openstreetmap.org/api/0.6/way/1040749069/full" target="_blank" rel="noopener noreferrer">路网 XML</a> · <a href="https://s3.amazonaws.com/elevation-tiles-prod/terrarium/13/4264/2979.png" target="_blank" rel="noopener noreferrer">高程 PNG</a></p>
+<button id="saveRoutes">下载路线数据 · ODbL</button>
+<h2>赛事摄影 · Event photography</h2>
+<p>照片来自 Wikimedia Commons，预览以 CSS 缩放裁切，拍摄位置与所选弯道可能不同。Event photos are cropped for display and may show other corners.</p>
+<p><a href="https://commons.wikimedia.org/wiki/File:2014_rally_sweden_by_2eight_dsc0943.jpg" target="_blank" rel="noopener noreferrer">2014 rally sweden by 2eight dsc0943.jpg</a> · Photo: <a href="https://de.wikipedia.org/wiki/Benutzer:2eight" target="_blank" rel="noopener noreferrer">Stefan Brending</a>, Lizenz: <a href="https://creativecommons.org/licenses/by-sa/3.0/de/legalcode" target="_blank" rel="noopener noreferrer">Creative Commons by-sa-3.0 de</a></p>
+<p><a href="https://commons.wikimedia.org/wiki/File:WRC_Arctic_Rally_Finland_2021_-_Mattias_Ekstr%C3%B6m.jpg" target="_blank" rel="noopener noreferrer">WRC Arctic Rally Finland 2021 - Mattias Ekström.jpg</a> · Hannu Rainamo / © EKS (<a href="https://www.flickr.com/photos/eksrx/50986851806/" target="_blank" rel="noopener noreferrer">EKSRX</a>) · <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener noreferrer">CC BY 2.0</a></p>
+<p><a href="https://commons.wikimedia.org/wiki/File:2017_Rallye_Automobile_Monte_Carlo_-_Dani_Sordo.jpg" target="_blank" rel="noopener noreferrer">2017 Rallye Automobile Monte Carlo - Dani Sordo.jpg</a> · Helena El Mokni / <a href="https://www.mynewsdesk.com/se/hyundai/images/hyundai-motorsport-rallye-monte-carlo-753246" target="_blank" rel="noopener noreferrer">Hyundai Motor Sweden</a> · 原站 Original <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener noreferrer">CC BY 3.0</a> · Commons 标为 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a></p>
+
+<button id="closeCredit">返回</button></dialog>
+<script>
+(async()=>{
+ const manifest={"car":["car.bin",3996886],"spruce":["spruce.bin",358761],"mesh":["mesh.bin",2159573],"idx":["idx.bin",539469],"relief":["relief.png",126607],"sky":["sky.png",2180773],"trees":["trees.png",3819864],"stone":["stone.jpg",39887],"snow":["snow.jpg",325497],"softmap":["softmap.jpg",1081858],"grain":["grain.jpg",987280],"hardmap":["hardmap.jpg",1061278],"rough":["rough.jpg",578791],"rally-data":["rally-data.bin",1093368]}, items=Object.entries(manifest);
+ const total=items.reduce((a,[k,[f,n]])=>a+n,0);
+ let loaded=0;
+ const status=document.getElementById('status'),meter=document.getElementById('meter');
+ function paint(){meter.value=loaded/total;status.textContent='载入雪林　'+Math.round(loaded/total*100)+'%'}
+ function stop(){
+  meter.hidden=true;status.textContent='网络中断，未能载入赛段';
+  const retry=document.createElement('button');retry.textContent='重新载入';retry.className='clock';
+  retry.style.margin='10px auto';retry.onclick=()=>location.reload();document.getElementById('err').replaceChildren(retry)
+ }
+ async function loadAsset([key,[file,n]]){
+  for(let i=0;i<3;i++){
+   let length=0;
+   try{
+    const r=await fetch(file);
+    if(!r.ok)throw Error(file+' '+r.status);
+    const reader=r.body.getReader(),chunks=[];
+    while(true){
+     const {value,done}=await reader.read();if(done)break;
+     length+=value.length;loaded+=value.length;chunks.push(value);paint()
+    }
+    if(length!==n)throw Error(file);
+    const blob=new Blob(chunks,{type:r.headers.get('content-type')||''});
+    if(file.endsWith('.bin')){
+     const unpacked=new Response(blob.stream().pipeThrough(new DecompressionStream('gzip')));
+     return [key,key==='rally-data'?await unpacked.json():await unpacked.arrayBuffer()]
+    }
+    return [key,URL.createObjectURL(blob)]
+   }catch(e){
+    loaded-=length;if(i===2)throw e;
+    await new Promise(resolve=>setTimeout(resolve,500*(i+1)))
+   }
+  }
+ }
+ try{
+  paint();
+  const assets=Object.fromEntries(await Promise.all(items.map(loadAsset)));
+  const data=assets['rally-data'];
+  for(const k of ['car','spruce'])data[k]=assets[k];
+  for(const k of ['idx','mesh'])data.r32[k]=assets[k];
+  for(const k of Object.keys(data.images))data.images[k]=assets[k];
+  window.rallyAssets=data;status.textContent='准备发车';
+  const game=document.createElement('script');game.src='rally.js';game.onerror=stop;document.body.append(game)
+ }catch(e){console.error(e);stop()}
+})();
+</script></body></html>
