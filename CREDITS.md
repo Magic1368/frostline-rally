@@ -2,9 +2,45 @@
 
 ## 赛车与速度
 
-采用 [Nick Broad 的 Golf R32](https://sketchfab.com/3d-models/golf-r32-8171332b39be45e896a7fdf3c3e66354) 车身，按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 许可使用。调整坐标和尺寸，分离车轮、裁出车头，重新制作涂装、反光和灯效。车内沿用通用赛车驾驶舱。红牛主题涂装使用 [品牌官网标志](https://www.redbull.com/v3/resources/images/client/header/redbullcom-logo_double-with-text.svg) 的图形和字标。此为非官方游戏演示，未取得品牌背书或商用授权。
+采用 [Nick Broad 的 Golf R32](https://sketchfab.com/3d-models/golf-r32-8171332b39be45e896a7fdf3c3e66354) 车身，按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 许可使用。调整坐标和尺寸，分离车轮、裁出车头，重新制作涂装、反光和灯效。以通用赛车驾驶舱为基础，加入防滚架、遮阳带、后视镜、机械双表和实时数字仪表。红牛主题涂装使用 [品牌官网标志](https://www.redbull.com/v3/resources/images/client/header/redbullcom-logo_double-with-text.svg) 的图形和字标。此为非官方游戏演示，未取得品牌背书或商用授权。
 
-五挡与 201 km/h 的齿比上限参考 [Toyota Gazoo Racing 公布的 2026 GR Yaris Rally1 技术规格](https://toyotagazooracing.com/wrc/cars/2026/)。车身选用高尔夫，动力与转速均为游戏设定。五挡自动换挡保留转速、挡位、换挡灯和发动机声音联动。引擎声仍使用 Ford Focus RS WRC 实录。开启辅助时车辆会跟弯、入弯减速和回正，手刹采用简化后轮锁止和侧滑模型，车辆限制在雪墙之间。
+五挡与 201 km/h 的齿比上限参考 [Toyota Gazoo Racing 公布的 2026 GR Yaris Rally1 技术规格](https://toyotagazooracing.com/wrc/cars/2026/)。车身选用高尔夫，动力与转速均为游戏设定。五挡自动换挡保留转速、挡位、换挡灯和发动机声音联动。引擎声仍使用 Ford Focus RS WRC 实录。开启辅助时车辆会跟弯、入弯减速和回正，手刹采用简化后轮锁止和侧滑模型，车辆限制在道路两侧边界内。
+
+## 博特 · Bot
+
+2017 年 10 月 6 日，西班牙加泰罗尼亚黄金海岸拉力赛（53 RallyRACC Catalunya–Costa Daurada）[官方赛程](https://www.rallyracc.com/2017/en/itinerario.html)列出 SS2 和 SS5 两遍 Bot 砂石赛段，全长 6.50 公里。根据[官方第一赛日地图](https://www.rallyracc.com/2017/descargas/etapa1.pdf)及[车迷指南](https://www.rallyracc.com/2017/en/ss2.html)，赛段从博特镇东北侧的 RT-10 山路出发，驶向甘德萨（Gandesa），终点前转为沥青路面。
+
+道路中心线来自 [OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright)，采用 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) 许可。依次沿 [775348072](https://www.openstreetmap.org/way/775348072)、[349835528](https://www.openstreetmap.org/way/349835528)、[349835549](https://www.openstreetmap.org/way/349835549) 行驶。依据赛事指南所述终点距甘德萨约 400 米，将终点设在 [Carrer del Calvari](https://www.openstreetmap.org/way/1328880805) 入口前约 400 米，沿平滑后的路线倒推 6.50 公里定位起点。起点约为北纬 41.016063°、东经 0.390561°，终点约为北纬 41.046702°、东经 0.434251°。按路网材质标注，约 5.70 公里起为沥青路段。
+
+此版本根据公开地图重建，缺少官方实测计时线坐标。为适应简化驾驶模型，个别急弯经展宽和平滑。赛道环境、计时线、路宽及路面切换点均为估算。
+
+以东经 0.415°、北纬 41.035° 为原点，将 WGS84 经纬度转换为平面坐标，平滑后每两米采样一次，共 3,251 点。游戏信息页的路线文件中，bot 保存这条路线。每点依次为向东距离、向北距离、航向和高程。距离以米计，航向从正北顺时针计算，单位为弧度。高程来自 [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) 的 25 张 Terrarium 瓦片，经过插值和平滑。Europe terrain data produced using Copernicus data and information funded by the European Union - EU-DEM layers.
+
+## 中文路书音源
+
+按游戏赛道中心线的曲率和方向生成弯级、距离、收紧与连续弯提示。使用 [VITS AISHELL-3](https://huggingface.co/csukuangfj/vits-zh-aishell3) 在本地合成普通话口令，剪除静音并调整电平和节奏。音频随游戏加载，游玩时无需语音服务。没有使用官方车组的路书或真人比赛录音。
+
+## 博特的砂石、草地与植被
+
+地表素材由[Poly Haven](https://polyhaven.com/license) 按 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) 发布。使用其 1024 × 1024 漫反射与 OpenGL 法线贴图，针对网页压缩为 JPEG。
+
+| 纹理 | 作品 | 作者 | 原始采样范围 |
+| --- | --- | --- | --- |
+| botroad.jpg、botnorm.jpg | [Sandy Gravel 02](https://polyhaven.com/a/sandy_gravel_02) | Dario Barresi | 2.53 × 2.53 米 |
+| gravel.jpg、gravelnorm.jpg | [Gravel Ground 01](https://polyhaven.com/a/gravel_ground_01) | Rob Tuytel | 3 × 3 米 |
+| grass.jpg | [Grass Path 2](https://polyhaven.com/a/grass_path_2) | Rob Tuytel | 1 × 1 米 |
+
+canopy.webp 由 [tevy](https://tevy.dev/) 以 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) 发布的 7 种 v1 LOD0 模型烘焙而成。以正交视角渲染树木与草丛，烘焙局部明暗、遮挡和透明轮廓，整理为 4 列 2 行的 2048 × 1024 透明图集。
+
+| 图格 | 资源 |
+| --- | --- |
+| 0、1 | [Olive Tree](https://tevy.dev/models/olive-tree)，两个角度 |
+| 2 | [Scots Pine](https://tevy.dev/models/scots-pine) |
+| 3 | [Italian Cypress Mature](https://tevy.dev/models/italian-cypress-mature) |
+| 4 | [Juniper Shrub](https://tevy.dev/models/juniper-shrub) |
+| 5 | [Hazel Shrub](https://tevy.dev/models/hazel-shrub) |
+| 6 | [Thatching Grass Tussock](https://tevy.dev/models/thatching-grass-tussock) |
+| 7 | [Meadow Grass Patch](https://tevy.dev/models/meadow-grass-patch) |
 
 ## 芬兰全程 · Sarriojärvi
 
@@ -27,9 +63,10 @@
 - **科林跳台** Colin’s Crest · Vargåsen · [Rally Sweden 2019 SS11](https://rallysweden.com/wp-content/uploads/2019/01/safety-map-ss11.pdf) · [OSM 62094249](https://www.openstreetmap.org/way/62094249) · [路网 XML](https://api.openstreetmap.org/api/0.6/way/62094249/full) · [高程 PNG](https://s3.amazonaws.com/elevation-tiles-prod/terrarium/13/4398/2378.png)
 - **萨里奥湖** Sarriojärvi · Nuutintie · [Arctic Lapland Rally 2026 EK12](https://arcticrally.fi/wp-content/uploads/2026/01/ArcticLaplandRally_official_254x365_2026_LOW.pdf#page=24) · [OSM 24579707](https://www.openstreetmap.org/way/24579707) · [路网 XML](https://api.openstreetmap.org/api/0.6/way/24579707/full) · [高程 PNG](https://s3.amazonaws.com/elevation-tiles-prod/terrarium/13/4714/2035.png)
 - **图里尼山口** Col de Turini · M70 · [Rallye Monte-Carlo 2026 SS15/17](https://acm.mc/en/archives-wrc/rallye-automobile-monte-carlo-2/spectators-area/maps/) · [OSM 1040749069](https://www.openstreetmap.org/way/1040749069) · [路网 XML](https://api.openstreetmap.org/api/0.6/way/1040749069/full) · [高程 PNG](https://s3.amazonaws.com/elevation-tiles-prod/terrarium/13/4264/2979.png)
+- **博特** Bot · RT-10 · [RallyRACC 2017 SS2 / SS5](https://www.rallyracc.com/2017/en/ss2.html) · 选道图取自游戏实机画面
 - **原创雪林** Original Snow Forest · 虚构道路与场景 / Fictional route and scenery
 
-道路数据 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) · [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)。三个实景路段依据道路中心线坐标插值、平滑，部分地表高程取自 [Mapzen Terrarium](https://registry.opendata.aws/terrain-tiles/) · [数据来源与许可 / Data credits](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)，沿线采样后平滑处理。坡度仅供模拟，雪面、植被与路旁环境为美术重建。可在游戏署名页下载路线数据库。
+道路数据 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) · [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)。四个实景路段依据道路中心线坐标插值、平滑，部分地表高程取自 [Mapzen Terrarium](https://registry.opendata.aws/terrain-tiles/) · [数据来源与许可 / Data credits](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)，沿线采样后平滑处理。坡度仅供模拟，雪面、植被与路旁环境为美术重建。可在游戏署名页下载路线数据库。
 
 The three real-world courses use interpolated OSM centerlines and smoothed terrain elevations. Gradients are approximate. Scenery is artistically reconstructed. The adapted road database is available under ODbL 1.0 from the in-game credits. Europe terrain data produced using Copernicus data and information funded by the European Union - EU-DEM layers.
 
