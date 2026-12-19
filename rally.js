@@ -239,7 +239,11 @@ void main(){
  }
  if(course==2.){
   float salt=smoothstep(.35,.75,ice*.76+grit*.21+glint*.25+m*.13);
-  c*=1.-.39*salt*(1.-bank);
+  float cover=smoothstep(430.,880.,P.y+42.*(m-.5));
+  float wet=smoothstep(-.48,.02,t);
+  vec3 tar=c*vec3(.263,.267,.29)*(.84+.21*grit+.27*lines)+vec3(.017,.019,.025);
+  c=mix(tar,c*(1.-.39*salt*(1.-bank)),mix(cover,1.,wet));
+  c+=vec3(.3,.29,.26)*(1.-smoothstep(.025,.057,abs(t+.27)))*(1.-cover)*(.43+.57*grit)*(1.-.8*dusk);
   if(x< -3.5){
    vec2 rockUV=vec2(z+.32*P.y,P.y+.12*z)*.185;
    vec3 granite=texture(stone,rockUV).rgb;
@@ -270,13 +274,13 @@ void main(){
 
 // Each station is measured along the projected road, in metres.
 const queryStage=new URLSearchParams(location.search).get('stage');
-let stageId=queryStage==='bot'?4:1;
+let stageId=queryStage==='bot'?4:queryStage==='turini'?2:1;
 const isBot=()=>stageId===4;
-const stageData=id=>id===4?data.bot:id===1?data.fin:null;
+const stageData=id=>id===2?data.turini:id===4?data.bot:id===1?data.fin:null;
 const stageOrder=[0,1,4,2,3];
 const laneWidth=()=>[3.84,3.14,3.18,3.68,2.94][stageId];
 function pointAt(s,id=stageId){
- if(id===1||id===4)return finPoint(s,stageData(id));
+ if(stageData(id))return finPoint(s,stageData(id));
  if(id===3)return [track(s),s,atan(slope(s))];
  const v=data.routes[id].line,t=clamp((s+14)*4,0,v.length/3-1.00001),j=Math.floor(t),k=j*3,f=t-j;
  return [mix(v[k],v[k+3],f),mix(v[k+1],v[k+4],f),mix(v[k+2],v[k+5],f)]
@@ -489,13 +493,13 @@ void main(){
 
 
 // World geometry lives in small sections. The centerline and pace notes remain resident.
-const longStage=()=>stageId===1||stageId===4;
+const longStage=()=>!!stageData(stageId);
 let route=stageData(stageId), fullLength=route.length,sectorLines=[],localId='',speeds,stageName='';
 function selectRoute(){
  route=stageData(stageId);fullLength=route?.length||270;
- sectorLines=isBot()?[1000,2000,3000,4000,5000,6000,fullLength]:[5000,10000,15000,20000,25000,30000,fullLength];
- localId=isBot()?'frostline.bot.ss2.v1':'frostline.fin.ek12.v2';
- stageName=isBot()?'BOT　 /　 SS 2':'SARRIOJÄRVI　 /　 EK 12';
+ sectorLines=stageId===2?[3000,6000,9000,12000,16000,20000,fullLength]:isBot()?[1000,2000,3000,4000,5000,6000,fullLength]:[5000,10000,15000,20000,25000,30000,fullLength];
+ localId=stageId===2?'frostline.turini.ss15.v1':isBot()?'frostline.bot.ss2.v1':'frostline.fin.ek12.v2';
+ stageName=stageId===2?'TURINI　 /　 SS 15':isBot()?'BOT　 /　 SS 2':'SARRIOJÄRVI　 /　 EK 12';
  if(route)speeds=brakeProfile(route)
 }
 const lakes=[[0,258,-1],[1872,2388,1],[3486,4126,1],[5894,6990,-1],[11198,11742,-1],[12204,12712,1],[22362,23884,-1],[28116,28784,1]];
@@ -521,6 +525,10 @@ function clearing(s){
 }
 const region=(s)=>Math.floor((s+444)/1690)%5;
 let activeRoad=new Map(),latestBlock=NaN;
+function cut(x,s){
+ const w=route.widths,t=clamp(s*.5,0,w.length/2-1.00001),i=Math.floor(t),k=i*2+(x>0?1:0);
+ return mix(w[k],w[k+2],t-i)
+}
 function makeGround(from,len){
  const xs=[];
  for(let j=16;j>0;j--)xs.push(-5-.36*j-.097*j*j);
@@ -532,7 +540,7 @@ function makeGround(from,len){
   const s=from+(j-1)*.25,p=pointAt(s),h=grade(s);
   const c=stageId===3?1:cos(p[2]),sn=stageId===3?0:sin(p[2]);
   for(let i=0;i<nx;i++){
-   const x=xs[i],a=j*nx+i,o=a*stride;
+   const x=stageId===2?Math.sign(xs[i])*min(abs(xs[i]),cut(xs[i],s)):xs[i],a=j*nx+i,o=a*stride;
    V[o]=p[0]+c*x;V[o+1]=land(x,s,h);V[o+2]=p[1]-sn*x;V[o+6]=x;V[o+7]=abs(x)-abs(verge(x,s));V[o+8]=s;
    if(i&&j>1&&j<=nz){ix[k++]=a-nx-1;ix[k++]=a-nx;ix[k++]=a;ix[k++]=a;ix[k++]=a-1;ix[k++]=a-nx-1}
   }
@@ -548,7 +556,7 @@ function makeGround(from,len){
 function roadsideKit(){
  const g=document.createElement('canvas');g.width=1024;g.height=1024;
  const c=g.getContext('2d');
- const labels=isBot()?['BOT','META','1 KM','2 KM','3 KM','4 KM','5 KM','6 KM']:['SARRIOJÄRVI','FINISH','5 KM','10 KM','15 KM','20 KM','25 KM','30 KM'];
+ const labels=stageId===2?['TURINI','MOULINET','3 KM','6 KM','9 KM','COL  1607 m','16 KM','20 KM']:isBot()?['BOT','META','1 KM','2 KM','3 KM','4 KM','5 KM','6 KM']:['SARRIOJÄRVI','FINISH','5 KM','10 KM','15 KM','20 KM','25 KM','30 KM'];
  labels.forEach((t,i)=>{
   c.save();c.translate(0,128*i);
   c.fillStyle=isBot()?'#172433':'#101b33';c.fillRect(0,0,1024,128);
@@ -558,6 +566,7 @@ function roadsideKit(){
    for(let x=0;x<5;x++)for(let y=0;y<4;y++)if((x+y)%2===0){c.fillRect(x*32,y*32,32,32);c.fillRect(864+x*32,y*32,32,32)}
   }else{
    c.fillStyle='#fff';c.fillRect(36,21,128,83);c.fillStyle='#174e9f';c.fillRect(77,21,22,83);c.fillRect(36,52,128,21);
+   if(stageId===2){c.fillStyle='#16499a';c.fillRect(36,21,43,83);c.fillStyle='#fff';c.fillRect(79,21,42,83);c.fillStyle='#ed364f';c.fillRect(121,21,43,83)}
    if(isBot()){c.fillStyle='#cb2831';c.fillRect(36,21,128,83);c.fillStyle='#ffce3c';c.fillRect(36,41,128,43)}
    c.fillStyle='#ffbf47';for(let j=0;j<3;j++){c.beginPath();let x=865+30*j;c.moveTo(x,99);c.lineTo(x+25,24);c.lineTo(x+43,24);c.lineTo(x+18,99);c.fill()}
   }
@@ -616,9 +625,10 @@ function buildTile(id){
  }
  if(longStage()){portal(7,0);portal(fullLength,1);sectorLines.slice(0,-1).forEach((m,i)=>portal(m,i+2))}
  const routeClear=[];
- if(stageId!==3)for(let s=a-58;s<b+60;s+=3)routeClear.push(pointAt(s));
+ if(stageId!==3)for(let s=a-135;s<b+135;s+=3)routeClear.push(pointAt(s));
  function safe(x,s,margin){
   if(stageId===3)return true;
+  if(stageId===2&&abs(x)>cut(x,s)-.8)return false;
   let [X,Z]=placeAt(s,x);
   for(let [p,q] of routeClear)if((p-X)**2+(q-Z)**2<margin*margin)return false;
   return true
@@ -679,8 +689,8 @@ function visibleTiles(station){
  const section=Math.floor(station/48);
  if(section===latestBlock)return;
  latestBlock=section;
- for(let [i,t] of activeRoad)if(i<section-(isBot()?2:1)||i>section+5){t.free();activeRoad.delete(i)}
- for(let i=section-(isBot()?2:1);i<=section+5;i++)if(!activeRoad.has(i))activeRoad.set(i,buildTile(i));
+ for(let [i,t] of activeRoad)if(i<section-((isBot()||stageId===2)?2:1)||i>section+5){t.free();activeRoad.delete(i)}
+ for(let i=section-((isBot()||stageId===2)?2:1);i<=section+5;i++)if(!activeRoad.has(i))activeRoad.set(i,buildTile(i));
  const mid=section*48+70,p=pointAt(mid);
  U.shadowCenter=[p[0],grade(mid)+4,p[1]];
  gl.bindFramebuffer(gl.FRAMEBUFFER,shadowmap.f);gl.viewport(0,0,4096,2048);gl.clear(gl.DEPTH_BUFFER_BIT);
@@ -723,13 +733,13 @@ layout(location=0) in vec2 tc;
 uniform sampler2D relief;
 out vec3 P;
 void main(){
- vec2 en=(tc+vec2(.5)-vec2(4.414,106.448))*vec2(13.72,-13.72);
- float a=1.459;
+ vec2 en=(tc-vec2(553.37,359.25))*vec2(13.77,-13.73);
+ float a=0.;
  vec2 xz=vec2(dot(en,vec2(cos(a),-sin(a))),dot(en,vec2(sin(a),cos(a))));
  vec3 v=texelFetch(relief,ivec2(tc),0).rgb;
- float elevation=dot(v,vec3(65280.,255.,.99609375))-32768.-1526.;
- float r=length(vec2(xz.x,xz.y-110.));
- elevation=mix(-168.,elevation*.74-29.,smoothstep(190.,420.,r));
+ float elevation=dot(v,vec3(65280.,255.,.99609375))-32768.-690.23;
+ float r=length(xz-eye.xz);
+ elevation=mix(eye.y-158.,elevation-19.,smoothstep(120.,380.,r));
  elevation-=smoothstep(3030.,3510.,r)*414.;
  P=vec3(xz.x,elevation,xz.y);
  vec3 rel=view(P-eye);
@@ -745,20 +755,20 @@ void main(){
  vec2 uv=P.xz*.028+P.yy*.014;
  float stand=n2(uv)*.45+n2(uv*3.1)*.3+n2(uv*7.)*.25;
  float sunlit=sat(dot(n,normalize(vec3(.61,.34,.75))));
- float ice=smoothstep(.54,.96,.56*stand+.35*n.y+.68*smoothstep(90.,310.,P.y));
+ float ice=smoothstep(.54,.96,.56*stand+.35*n.y+.68*smoothstep(710.,940.,P.y));
  vec3 t=mix(vec3(.078,.126,.158)*(.43+stand),vec3(.64,.71,.82),ice);
  t*=relit(vec3(.89,.82,.85),vec3(1.),vec3(.17,.23,.318));
  t+=sunlit*relit(vec3(.86,.492,.26),vec3(.41,.447,.49),vec3(.066,.08,.12))*(ice+.28);
  float glare=pow(sat(dot(normalize(D),sun)),10.);
  vec3 haze=relit(mix(vec3(.66,.566,.585),vec3(1.,.704,.454),glare),vec3(.675,.769,.86),vec3(.119,.193,.311));
- float f=1.-exp(-r*(.00132+.00035*glare+.00066*dusk)-max(0.,160.-P.y)*.0037-.42);
+ float f=1.-exp(-r*(.00132+.00035*glare+.00066*dusk)-max(0.,eye.y-P.y)*.0037-.42);
  color=vec4(mix(t,haze,f),.846);
 }`;
 function makeAlps(){
  const v=[],ix=[];
- for(let z=0;z<256;z++)for(let x=0;x<256;x++){
-  const a=z*256+x;
-  v.push(x,z);if(z&&x)ix.push(a-257,a-256,a,a,a-1,a-257)
+ for(let z=0;z<384;z++)for(let x=0;x<512;x++){
+  const a=z*512+x;
+  v.push(x*2,z*2);if(z&&x)ix.push(a-513,a-512,a,a,a-1,a-513)
  }
  const reliefSurface=mesh(v,[2],ix);
  return ()=>{programs.alps();reliefSurface();gl.clear(gl.DEPTH_BUFFER_BIT)}
@@ -1890,7 +1900,7 @@ function updateAudio(){
 const info=[
  ['瑞典','科林跳台','Vargåsen','越坡 · 长右弯','瑞典拉力赛，Stefan Brending 摄'],
  ['芬兰','萨里奥湖','Sarriojärvi','EK 12 · 32.65 km','芬兰北极拉力赛，Hannu Rainamo / EKS 摄'],
- ['法国','图里尼山口','Col de Turini','上坡 · 连续急弯','蒙特卡洛拉力赛，Helena El Mokni 摄'],
+ ['法国','图里尼山口','Col de Turini','SS 15 · 23.45 km','蒙特卡洛拉力赛，Helena El Mokni 摄'],
  ['原创','原创雪林','Frostline','宽路 · 缓弯','雪线实机画面'],
  ['西班牙','博特','Bot · Catalunya','砂石 · 6.50 km','博特砂石赛段游戏实景']
 ];
@@ -1920,7 +1930,7 @@ async function switchStage(id){
  if(longStage())expandPicker(false);
  if(location.protocol.startsWith('http')){
   const here=new URL(location.href);
-  if(isBot())here.searchParams.set('stage','bot');else here.searchParams.delete('stage');
+  if(stageId===2)here.searchParams.set('stage','turini');else if(isBot())here.searchParams.set('stage','bot');else here.searchParams.delete('stage');
   history.replaceState(null,'',here)
  }
  }catch(e){fail(e)}finally{document.body.classList.remove('switching');$('go').disabled=false}
@@ -1938,8 +1948,8 @@ function setupPicker(){
  if($('saveRoutes'))$('saveRoutes').onclick=()=>{
   const a=document.createElement('a');
   a.download='Frostline-routes.json';
-  const d={attribution:'© OpenStreetMap contributors, https://www.openstreetmap.org/copyright',license:'ODbL 1.0 https://opendatacommons.org/licenses/odbl/1-0/',elevations:'Mapzen Terrain Tiles / Tilezen and contributors https://github.com/tilezen/joerd/blob/master/docs/attribution.md',description:'enu = [longitude,latitude] and alt = smoothed terrain metres, each every 10 m from 0 to 270. line = flattened [local X (right), Z (forward), heading in radians] every 0.25 m from -14 m to 345.75 m, rotated to local frame, derived from OSM with cubic spline and Gaussian smoothing. base = starting offset on oriented polyline. First way reversed.',routes:data.routes,fullStage:data.fin,bot:data.bot,fullStageFormat:"WGS 84, offset in metres from origin [lon,lat], step 2 m. Each sample is [east,north,unwrapped heading radians,land elevation]. The original Finnish and other short trial traces are retained separately."};
-  d.description='Short route enu = [longitude,latitude] every 10 m. alt = terrain heights from 0 to 270 m every 10 m. line = [local X, Z, yaw radians] every 0.25 m starting at -14 m. Sweden uses reversed way order. The former Finland trial is retained for reference. Use fullStage for EK 12 and bot for SS 2/5.';
+  const d={attribution:'© OpenStreetMap contributors, https://www.openstreetmap.org/copyright',license:'ODbL 1.0 https://opendatacommons.org/licenses/odbl/1-0/',elevations:'Mapzen Terrain Tiles / Tilezen and contributors https://github.com/tilezen/joerd/blob/master/docs/attribution.md',description:'enu = [longitude,latitude] and alt = smoothed terrain metres, each every 10 m from 0 to 270. line = flattened [local X (right), Z (forward), heading in radians] every 0.25 m from -14 m to 345.75 m, rotated to local frame, derived from OSM with cubic spline and Gaussian smoothing. base = starting offset on oriented polyline. First way reversed.',routes:data.routes,fullStage:data.fin,bot:data.bot,turini:data.turini,fullStageFormat:"WGS 84, offset in metres from origin [lon,lat], step 2 m. Each sample is [east,north,unwrapped heading radians,land elevation]. The original Finnish and other short trial traces are retained separately."};
+  d.description='Short route enu = [longitude,latitude] every 10 m. alt = terrain heights from 0 to 270 m every 10 m. line = [local X, Z, yaw radians] every 0.25 m starting at -14 m. Sweden uses reversed way order. The former Finland trial is retained for reference. Use fullStage for EK 12 and bot for SS 2/5 and turini for Monte Carlo SS 15/17.';
   a.href=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
  }
 }
@@ -2125,7 +2135,7 @@ function resumeRoad(){
 }
 function setStatus(){
  document.body.classList.toggle('long',longStage());
- $('subhead').textContent=isBot()?'西班牙　/　SS 2　·　6.50 km':longStage()?'芬兰　/　EK 12　·　32.65 km':'雪线　/　10 秒试驾';
+ $('subhead').textContent=stageId===2?'法国　/　SS 15　·　23.45 km':isBot()?'西班牙　/　SS 2　·　6.50 km':longStage()?'芬兰　/　EK 12　·　32.65 km':'雪线　/　10 秒试驾';
  $('roadInfo').querySelector('em').textContent=stageName;
  document.body.classList.toggle('bot',isBot());
  choices[0][0]=isBot()?'山谷晨光':'林间晨光';

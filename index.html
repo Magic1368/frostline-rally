@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0c1728">
-<meta name="description" content="驾驶 Golf R32，挑战加泰罗尼亚博特 6.50 公里砂石赛段和芬兰 32.65 公里雪地赛段。内置中文领航路书、驾驶舱和追车视角。">
+<meta name="description" content="驾驶 Golf R32，挑战图里尼山口 23.45 公里、加泰罗尼亚博特 6.50 公里砂石赛段和芬兰 32.65 公里雪地赛段。内置中文领航路书、驾驶舱和追车视角。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' fill='%230b192a' rx='8'/%3E%3Cpath d='M6 32l9-24M14 32l9-24M22 32l9-24' stroke='%23ffc351' stroke-width='5'/%3E%3C/svg%3E">
 <title>雪线 · FROSTLINE — 博特与北境拉力</title>
 <style>
@@ -169,8 +169,8 @@ header{z-index:4}
 #pause{position:absolute;pointer-events:auto;right:calc(3.1% + 82px);top:max(15px,3.8vh);height:36px;width:36px;font-size:13px;letter-spacing:-1px}
 #running #remaining{top:max(64px,calc(3.8vh + 49px));bottom:auto;right:3.1%;font:700 20px Consolas,monospace;text-shadow:0 1px 4px #09121c,0 2px 12px #09121c}
 body:not(.long) #navBox{display:none}
-#stage1 .label:after{content:"全程";font-weight:700;margin-left:4px;padding-left:7px;border-left:1px solid currentColor}
-#stage1 .caption small{color:#ffcd64;font-weight:700}
+#stage2 .label:after,#stage1 .label:after{content:"全程";font-weight:700;margin-left:4px;padding-left:7px;border-left:1px solid currentColor}
+#stage2 .caption small,#stage1 .caption small{color:#ffcd64;font-weight:700}
 body.external:has(.folded) #finish{background:#081119bd;padding:9px 13px;border-radius:4px}
 #finish{font-size:13px;letter-spacing:.05em}
 @media(min-width:1025px){.help{display:grid;grid-template-columns:auto auto auto;gap:7px 14px}.help b:last-child{display:block}}
@@ -296,7 +296,7 @@ body:has(#panel:not(.folded)) #keysTip,body:has(#result:not(.hidden)) #keysTip,b
 <div id="cue"><b id="noteDir"></b><strong id="noteName"></strong><span id="noteMeters"></span></div></div><button id="liveCam" class="clock" aria-label="切换第三人称" aria-pressed="false" title="切换第三人称（C）"><svg viewBox="0 0 24 24"><path d="M4 7h3l2-3h6l2 3h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg><kbd>C</kbd></button><div id="progress"></div><div id="readout" role="meter" aria-label="驾驶舱仪表读数"></div><div id="remaining"></div>
 <div id="touch"><section><button data-key="KeyA">◀</button><button data-key="KeyD">▶</button></section><section><button data-key="ShiftLeft">手刹</button><button data-key="KeyS">刹车</button><button data-key="KeyW">油门</button></section></div></div>
 <div id="loading" class="layer"><span class="brand"><i></i><i></i><i></i>FROSTLINE</span><span style="font-size:14px;margin-top:16px" id="status">正在载入赛道</span><progress id="meter" value="0" max="1" aria-label="加载进度" style="accent-color:#ffc351;width:100%;height:7px;margin:8px auto"></progress><div id="err"></div></div>
-<dialog id="attribution"><h2>博特 · 加泰罗尼亚黄金海岸</h2>
+<dialog id="attribution"><h2>图里尼山口 · 蒙特卡洛</h2><p>依据 <a href="https://acm.mc/wp-content/uploads/2025/05/RAMC-2026-Infos-Spectateurs-FR_GB.pdf#page=8" target="_blank" rel="noopener noreferrer">2026 年官方观赛指南</a>重建 SS15 / SS17，23.45 km。从 La Bollène-Vésubie 经 M70 上山，翻越图里尼山口后沿 D2566 下山到 Moulinet。道路源自 OpenStreetMap，地形来自 Mapzen Terrain Tiles。以山口观赛区校准里程，计时线、路宽、雪况和路边场景为估算。下载数据中 turini 为全程路线。</p><h2>博特 · 加泰罗尼亚黄金海岸</h2>
 <p>按 2017 年 <a href="https://www.rallyracc.com/2017/en/itinerario.html" target="_blank" rel="noopener noreferrer">RallyRACC 赛程</a>、<a href="https://www.rallyracc.com/2017/descargas/etapa1.pdf" target="_blank" rel="noopener noreferrer">第一赛日地图</a>和<a href="https://www.rallyracc.com/2017/en/ss2.html" target="_blank" rel="noopener noreferrer">赛段指南</a>重建 SS2 / SS5 Bot，6.50 km。沿 RT-10 驶向甘德萨。道路取自 OpenStreetMap 的 775348072、349835528、349835549，坡度来自平滑后的 Mapzen 地形。起终点及约 5.70 km 的路面切换点由公开资料估算。下载数据中 bot 为本段路线。</p>
 <p>砂石及草地材质采用 Poly Haven 的 Sandy Gravel 02、Gravel Ground 01、Grass Path 2，植被来自 tevy.dev，均为 CC0。博特选道图为游戏实机截图。</p>
 <h2>中文语音路书</h2>
@@ -323,7 +323,7 @@ body:has(#panel:not(.folded)) #keysTip,body:has(#result:not(.hidden)) #keysTip,b
 <button id="closeCredit">返回</button></dialog>
 <script>
 (async()=>{
- const manifest={"car":["car.bin",3996886],"spruce":["spruce.bin",358761],"mesh":["mesh.bin",2159573],"idx":["idx.bin",539469],"relief":["relief.png",126607],"sky":["sky.png",2180773],"trees":["trees.png",3819864],"stone":["stone.jpg",39887],"snow":["snow.jpg",325497],"softmap":["softmap.jpg",1081858],"grain":["grain.jpg",987280],"hardmap":["hardmap.jpg",1061278],"rough":["rough.jpg",578791],"botroad":["botroad.jpg",279204],"botnorm":["botnorm.jpg",403789],"gravel":["gravel.jpg",557446],"gravelnorm":["gravelnorm.jpg",492807],"grass":["grass.jpg",400435],"botrelief":["botrelief.png",406594],"canopy":["canopy.webp",527142],"rally-data":["rally-data.bin",1653842]}, items=Object.entries(manifest);
+ const manifest={"car":["car.bin",3996886],"spruce":["spruce.bin",358761],"mesh":["mesh.bin",2159573],"idx":["idx.bin",539469],"relief":["relief.png",1419787],"sky":["sky.png",2180773],"trees":["trees.png",3819864],"stone":["stone.jpg",39887],"snow":["snow.jpg",325497],"softmap":["softmap.jpg",1081858],"grain":["grain.jpg",987280],"hardmap":["hardmap.jpg",1061278],"rough":["rough.jpg",578791],"botroad":["botroad.jpg",279204],"botnorm":["botnorm.jpg",403789],"gravel":["gravel.jpg",557446],"gravelnorm":["gravelnorm.jpg",492807],"grass":["grass.jpg",400435],"botrelief":["botrelief.png",406594],"canopy":["canopy.webp",527142],"rally-data":["rally-data.bin",1833385]}, items=Object.entries(manifest);
  const total=items.reduce((a,[k,[f,n]])=>a+n,0);
  let loaded=0;
  const status=document.getElementById('status'),meter=document.getElementById('meter');
@@ -337,7 +337,7 @@ body:has(#panel:not(.folded)) #keysTip,body:has(#result:not(.hidden)) #keysTip,b
   for(let i=0;i<3;i++){
    let length=0;
    try{
-    const r=await fetch(file==='rally-data.bin'?file+'?rev=bot1':file);
+    const r=await fetch((file==='rally-data.bin'||file==='relief.png')?file+'?rev=turini1':file);
     if(!r.ok)throw Error(file+' '+r.status);
     const reader=r.body.getReader(),chunks=[];
     while(true){
@@ -365,7 +365,7 @@ body:has(#panel:not(.folded)) #keysTip,body:has(#result:not(.hidden)) #keysTip,b
   for(const k of ['idx','mesh'])data.r32[k]=assets[k];
   for(const k of Object.keys(data.images))data.images[k]=assets[k];
   window.rallyAssets=data;status.textContent='准备发车';
-  const game=document.createElement('script');game.src='rally.js?rev=bot1';game.onerror=stop;document.body.append(game)
+  const game=document.createElement('script');game.src='rally.js?rev=turini1';game.onerror=stop;document.body.append(game)
  }catch(e){console.error(e);stop()}
 })();
 </script></body></html>

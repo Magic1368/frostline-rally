@@ -6,6 +6,14 @@
 
 五挡与 201 km/h 的齿比上限参考 [Toyota Gazoo Racing 公布的 2026 GR Yaris Rally1 技术规格](https://toyotagazooracing.com/wrc/cars/2026/)。车身选用高尔夫，动力与转速均为游戏设定。五挡自动换挡保留转速、挡位、换挡灯和发动机声音联动。引擎声仍使用 Ford Focus RS WRC 实录。开启辅助时车辆会跟弯、入弯减速和回正，手刹采用简化后轮锁止和侧滑模型，车辆限制在道路两侧边界内。
 
+## 图里尼山口 · 蒙特卡洛 SS15 / SS17
+
+按 [2026 年蒙特卡洛拉力赛观赛指南](https://acm.mc/wp-content/uploads/2025/05/RAMC-2026-Infos-Spectateurs-FR_GB.pdf#page=8) 和[赛事地图说明](https://acm.mc/en/archives-wrc/rallye-automobile-monte-carlo-2/spectators-area/maps/)制作 La Bollène-Vésubie → Col de Turini → Moulinet 全程 23.45 公里。以山口观赛区 11.92–12.00 公里的位置校准里程。两端计时线位置由此推算，起点约为 43.99071° N, 7.33217° E，终点约为 43.94236° N, 7.41411° E。
+
+路线以 [OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright) 提供的 M70 和 D2566 道路中心线为基础，使用三次样条插值、平滑并以两米间距采样。山口路口有一段按端点连接。高程来自 [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) 的 12 张 Terrarium 瓦片，平滑坡度后用于驾驶。Europe terrain data produced using Copernicus data and information funded by the European Union - EU-DEM layers. 雪量、路面、护栏和山地植被为模拟场景。计时拱门及分段点为游戏设置。
+
+游戏信息页的路线下载包含 turini，按 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) 提供。ways 为道路编号，origin 为投影原点经纬度。line 每四项记录东距、北距、连续航向角和海拔，距离用米，航向从正北顺时针计算，单位为弧度。
+
 ## 博特 · Bot
 
 2017 年 10 月 6 日，西班牙加泰罗尼亚黄金海岸拉力赛（53 RallyRACC Catalunya–Costa Daurada）[官方赛程](https://www.rallyracc.com/2017/en/itinerario.html)列出 SS2 和 SS5 两遍 Bot 砂石赛段，全长 6.50 公里。根据[官方第一赛日地图](https://www.rallyracc.com/2017/descargas/etapa1.pdf)及[车迷指南](https://www.rallyracc.com/2017/en/ss2.html)，赛段从博特镇东北侧的 RT-10 山路出发，驶向甘德萨（Gandesa），终点前转为沥青路面。
