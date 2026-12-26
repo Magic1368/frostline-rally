@@ -298,6 +298,7 @@ body:has(#panel:not(.folded)) #keysTip,body:has(#result:not(.hidden)) #keysTip,b
 <div id="loading" class="layer"><span class="brand"><i></i><i></i><i></i>FROSTLINE</span><span style="font-size:14px;margin-top:16px" id="status">正在载入赛道</span><progress id="meter" value="0" max="1" aria-label="加载进度" style="accent-color:#ffc351;width:100%;height:7px;margin:8px auto"></progress><div id="err"></div></div>
 <dialog id="attribution"><h2>图里尼山口 · 蒙特卡洛</h2><p>依据 <a href="https://acm.mc/wp-content/uploads/2025/05/RAMC-2026-Infos-Spectateurs-FR_GB.pdf#page=8" target="_blank" rel="noopener noreferrer">2026 年官方观赛指南</a>重建 SS15 / SS17，23.45 km。从 La Bollène-Vésubie 经 M70 上山，翻越图里尼山口后沿 D2566 下山到 Moulinet。道路源自 OpenStreetMap，地形来自 Mapzen Terrain Tiles。以山口观赛区校准里程，计时线、路宽、雪况和路边场景为估算。下载数据中 turini 为全程路线。</p><h2>博特 · 加泰罗尼亚黄金海岸</h2>
 <p>按 2017 年 <a href="https://www.rallyracc.com/2017/en/itinerario.html" target="_blank" rel="noopener noreferrer">RallyRACC 赛程</a>、<a href="https://www.rallyracc.com/2017/descargas/etapa1.pdf" target="_blank" rel="noopener noreferrer">第一赛日地图</a>和<a href="https://www.rallyracc.com/2017/en/ss2.html" target="_blank" rel="noopener noreferrer">赛段指南</a>重建 SS2 / SS5 Bot，6.50 km。沿 RT-10 驶向甘德萨。道路取自 OpenStreetMap 的 775348072、349835528、349835549，坡度来自平滑后的 Mapzen 地形。起终点及约 5.70 km 的路面切换点由公开资料估算。下载数据中 bot 为本段路线。</p>
+<p>博特全程使用 Blender Cycles 烘焙的日照和天空遮蔽贴图，叠加实时阴影和车灯。</p>
 <p>砂石及草地材质采用 Poly Haven 的 Sandy Gravel 02、Gravel Ground 01、Grass Path 2，植被来自 tevy.dev，均为 CC0。博特选道图为游戏实机截图。</p>
 <h2>中文语音路书</h2>
 <p>按道路曲率生成，弯级 1 最紧、6 最缓。距离单位为米。使用 <a href="https://huggingface.co/csukuangfj/vits-zh-aishell3" target="_blank" rel="noopener noreferrer">VITS AISHELL-3</a> 合成中文口令，非赛事录音。按 V 或点击耳机图标切换，M 控制全部音效。</p><h2>实车录音　/　Ford Focus RS WRC</h2>
@@ -324,6 +325,8 @@ body:has(#panel:not(.folded)) #keysTip,body:has(#result:not(.hidden)) #keysTip,b
 <script>
 (async()=>{
  const manifest={"car":["car.bin",3996886],"spruce":["spruce.bin",358761],"mesh":["mesh.bin",2159573],"idx":["idx.bin",539469],"relief":["relief.png",1419787],"sky":["sky.png",2180773],"trees":["trees.png",3819864],"stone":["stone.jpg",39887],"snow":["snow.jpg",325497],"softmap":["softmap.jpg",1081858],"grain":["grain.jpg",987280],"hardmap":["hardmap.jpg",1061278],"rough":["rough.jpg",578791],"botroad":["botroad.jpg",279204],"botnorm":["botnorm.jpg",403789],"gravel":["gravel.jpg",557446],"gravelnorm":["gravelnorm.jpg",492807],"grass":["grass.jpg",400435],"botrelief":["botrelief.png",406594],"canopy":["canopy.webp",527142],"rally-data":["rally-data.bin",1833385]}, items=Object.entries(manifest);
+ const botLighting=['bot-lighting-e5dd5c7f.png',3724942];
+ if(new URLSearchParams(location.search).get('stage')==='bot')items.push(['botLighting',botLighting]);
  const total=items.reduce((a,[k,[f,n]])=>a+n,0);
  let loaded=0;
  const status=document.getElementById('status'),meter=document.getElementById('meter');
@@ -364,8 +367,10 @@ body:has(#panel:not(.folded)) #keysTip,body:has(#result:not(.hidden)) #keysTip,b
   for(const k of ['car','spruce'])data[k]=assets[k];
   for(const k of ['idx','mesh'])data.r32[k]=assets[k];
   for(const k of Object.keys(data.images))data.images[k]=assets[k];
+  // Other stages defer the light atlas until Bot is selected.
+  data.botLighting=assets.botLighting||botLighting[0];
   window.rallyAssets=data;status.textContent='准备发车';
-  const game=document.createElement('script');game.src='rally.js?rev=turini1';game.onerror=stop;document.body.append(game)
+  const game=document.createElement('script');game.src='rally.js?rev=bot-e5dd5c7f';game.onerror=stop;document.body.append(game)
  }catch(e){console.error(e);stop()}
 })();
 </script></body></html>

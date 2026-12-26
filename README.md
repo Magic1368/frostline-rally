@@ -4,7 +4,9 @@
 
 图里尼山口全程 23.45 公里，沿途在 3、6、9、12、16、20 公里处进行分段计时。按 W 起步，按 V 开关中文路书。
 
-[在驾驶舱开始博特赛段](https://magic1368.github.io/frostline-rally/?stage=bot&view=cockpit)　·　[芬兰萨里奥湖](https://magic1368.github.io/frostline-rally/)
+[驾驶新版博特](https://magic1368.github.io/frostline-rally/?stage=bot)　·　[博特驾驶舱](https://magic1368.github.io/frostline-rally/?stage=bot&view=cockpit)　·　[芬兰萨里奥湖](https://magic1368.github.io/frostline-rally/)
+
+博特全程 6.50 公里的路面加入了 Blender Cycles 烘焙的日照与天空遮蔽，随时段变化，保留实时车灯和阴影。仅在进入博特时加载这张贴图。
 
 驾驶红牛主题 Golf R32，跑完加泰罗尼亚博特 6.50 公里砂石赛段或芬兰萨里奥湖 32.65 公里雪地赛段。三条长赛段各有六个中途计时点和一个终点，续跑进度和个人最佳分别保存。博特每公里计时一次，最后一段为 500 米。瑞典科林跳台和原创雪林为 10 秒试驾。
 

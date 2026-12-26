@@ -431,6 +431,16 @@ const gravelFS=shared+shade+`
 in vec3 P,norm,st;out vec4 color;
 uniform sampler2D botroad,botnorm,gravel,gravelnorm,grass,stone;
 uniform float paving;
+uniform sampler2D botLighting;
+// +x is driver-right, s is route station in metres. HTMLImageElement upload has no V flip.
+vec3 botBakedLight(float x,float s){
+ float colPosition=clamp((s+78.)/416.,0.,16.);
+ float column=min(15.,floor(colPosition));
+ float u=column*96.+clamp((x+8.)*6.,.5,95.5);
+ float v=clamp((colPosition-column)*1664.,.5,1663.5);
+ vec3 light=textureLod(botLighting,vec2(u,v)/vec2(1536.,1664.),0.).rgb;
+ return mix(light,vec3(1.),smoothstep(7.15,8.,abs(x)));
+}
 void main(){
  if(pass>0.){color=vec4(1.);return;}
  float x=st.x,s=st.z,t=st.y,dist=length(P-eye);
@@ -470,11 +480,15 @@ void main(){
  vec2 bump=mix(rn.xy,gn.xy,road)*(.44-.24*worn-.14*asphalt);
  vec3 n=normalize(norm+vec3(bump.x,0.,bump.y));
  float lit=visibility(P+.035*n);
+ vec3 baked=botBakedLight(x,s);
+ float sunVisibility=mix(baked.r,baked.g,day);
+ lit=mix(lit,min(lit,sunVisibility),.82);
+ float skyVisibility=mix(1.,baked.b,.52);
  float diff=sat(dot(n,normalize(vec3(-.39,.45,1.)))*1.27+.34);
  float ao=1.-.23*shoulder-.085*(1.-smoothstep(.13,.75,abs(t)));
- vec3 L=relit(vec3(.59,.55,.565)+vec3(.86,.501,.222)*lit*diff,
-              vec3(.668,.735,.84)+vec3(.585,.464,.293)*lit*diff,
-              vec3(.25,.34,.53)+vec3(1.11,1.04,.872)*beam(P));
+ vec3 L=relit(vec3(.59,.55,.565)*skyVisibility+vec3(.86,.501,.222)*lit*diff,
+              vec3(.668,.735,.84)*skyVisibility+vec3(.585,.464,.293)*lit*diff,
+              vec3(.25,.34,.53)*skyVisibility+vec3(1.11,1.04,.872)*beam(P));
  vec3 c=sand*L*ao;
  c+=vec3(.13,.086,.038)*worn*lit*pow(sat(dot(normalize(P-eye),sun)),8.)*(1.-shoulder)*dawn;
  if(outside>.5){
@@ -710,7 +724,32 @@ function roadsideDetail(){
  }
 }
 function renderSigns(){programs.board();for(let tile of activeRoad.values())if(tile.signs)tile.signs()}
+async function prepareBotLighting(){
+ const img=new Image();
+ for(let attempt=0;attempt<3;attempt++){
+  img.src=data.botLighting;
+  try{await img.decode();break}
+  catch(e){
+   if(attempt===2){
+    // A failed optional image must not strand a driver switching from another stage.
+    console.warn('Bot lighting unavailable, using real-time shadows only.',e);
+    break
+   }
+   await new Promise(resolve=>setTimeout(resolve,500*(attempt+1)))
+  }
+ }
+ // Base level and bilinear sampling keep the 16 packed strips independent.
+ const t=gl.createTexture(),b=gl.TEXTURE_2D;
+ gl.bindTexture(b,t);
+ if(img.naturalWidth)gl.texImage2D(b,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);
+ else gl.texImage2D(b,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([255,255,255,255]));
+ gl.texParameteri(b,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+ for(const q of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(b,q,gl.CLAMP_TO_EDGE);
+ gl.bindTexture(b,null);
+ textures.botLighting=t
+}
 async function activateStage(id){
+ if(id===4&&!textures.botLighting)await prepareBotLighting();
  for(const t of activeRoad.values())t.free();
  activeRoad.clear();latestBlock=NaN;
  stageId=id;selectRoute();U.course=id;
