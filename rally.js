@@ -177,9 +177,39 @@ function land(x,z,base=grade(z)){
 let road,forest,stakes,powder,flakes,cabin,frame,shadowmap,rockDraw;
 const groundVS=shared+`
 layout(location=0) in vec3 pos;layout(location=1) in vec3 N;layout(location=2) in vec3 t;
-out vec3 P,norm;out vec3 st;
-void main(){P=pos;norm=N;st=t;gl_Position=place(P);}`;
-const groundFS=shared+shade+`
+layout(location=3) in vec3 paths;
+out vec3 P,norm;out vec3 st,pathInfo;
+void main(){P=pos;norm=N;st=t;pathInfo=paths;gl_Position=place(P);}`;
+// Paint on the actual surface so banks, crests, wheels and scenery occlude the guides.
+const guidanceFS=`
+in vec3 pathInfo;
+uniform vec2 guideRange;
+float band(float d,float w,float aa){return 1.-smoothstep(w-aa,w+aa,d);}
+vec3 markedRoad(vec3 road,vec3 coord){
+ if(guideRange.y<=0.)return road;
+ float ahead=coord.z-guideRange.x;
+ float aa=clamp(fwidth(coord.x)*.64,.009,.12),az=clamp(fwidth(coord.z)*.52,.04,.8);
+ if(ahead<1.5||ahead>guideRange.y||abs(coord.x)>2.4)return road;
+ float fade=smoothstep(1.5,4.7,ahead)*(1.-smoothstep(guideRange.y*.61,guideRange.y,ahead));
+ float d=abs(coord.x-pathInfo.x);
+ float arrow=abs(mod(coord.z+2.7*d+3.,6.)-3.);
+ float tip=band(d,.355,aa)*band(arrow,.34,az);
+ float backing=max(band(d,.166,aa),band(d,.39,aa)*band(arrow,.47,az));
+ vec3 c=mix(road,vec3(.014,.105,.157),.66*backing);
+ c=mix(c,vec3(.0,.84,1.),.92*band(d,.112,aa));
+ c=mix(c,vec3(.60,1.,1.),.93*tip);
+ if(pathInfo.z>.0){
+  float offset=abs(coord.x-pathInfo.y);
+  float dash=abs(mod(coord.z+2.,4.)-2.);
+  float edge=band(offset,.215,aa)*band(dash,1.46,az);
+  float paint=band(offset,.153,aa)*band(dash,1.33,az);
+  vec3 hot=mix(vec3(1.,.265,.021),vec3(1.,.78,.29),band(offset,.054,aa));
+  c=mix(c,vec3(.21,.042,.008),.81*edge*pathInfo.z);
+  c=mix(c,hot,.99*paint*pathInfo.z);
+ }
+ return mix(road,c,fade);
+}`;
+const groundFS=shared+shade+guidanceFS+`
 in vec3 P,norm;in vec3 st;out vec4 color;
 uniform sampler2D stone,grain,softmap,rough,hardmap,snow;
 void main(){
@@ -269,7 +299,7 @@ void main(){
    c+=vec3(.66,.026,.012)*exp(-spill*3.35)*(dusk*.34+braking*(.52+.43*dusk));
  }
  if(test>0.)c=vec3(.78,.803,.84)*(.84+.16*n.y);
- color=vec4(fog(c,P),sat(dist/76.));
+ color=vec4(markedRoad(fog(c,P),st),sat(dist/76.));
 }`;
 
 // Each station is measured along the projected road, in metres.
@@ -427,7 +457,7 @@ void main(){
  float f=1.-exp(-r*(.00057+.00045*g+.00025*dusk)-.115);
  color=vec4(mix(t,haze,f),.862);
 }`;
-const gravelFS=shared+shade+`
+const gravelFS=shared+shade+guidanceFS+`
 in vec3 P,norm,st;out vec4 color;
 uniform sampler2D botroad,botnorm,gravel,gravelnorm,grass,stone;
 uniform float paving;
@@ -502,7 +532,7 @@ void main(){
   c*=1.-.9*exp(-dot(abs(b)-vec2(.84,1.32),abs(b)-vec2(.84,1.32))*7.);
   c+=vec3(.53,.018,.007)*exp(-length(vec2(abs(b.x)-.77,(b.y+2.18)*.55))*3.)*(dusk+braking*.55);
  }
- color=vec4(fog(c,P),sat(dist/86.));
+ color=vec4(markedRoad(fog(c,P),st),sat(dist/86.));
 }`;
 
 
@@ -548,14 +578,16 @@ function makeGround(from,len){
  for(let j=16;j>0;j--)xs.push(-5-.36*j-.097*j*j);
  for(let j=-33;j<=33;j++)xs.push(j*5/33);
  for(let j=1;j<=16;j++)xs.push(5+.36*j+.097*j*j);
- const nx=xs.length,nz=len*4+1,stride=9,V=new Float32Array((nz+2)*nx*stride),ix=new Uint32Array(6*(nx-1)*(nz-1));
+ const nx=xs.length,nz=len*4+1,stride=12,V=new Float32Array((nz+2)*nx*stride),ix=new Uint32Array(6*(nx-1)*(nz-1));
  let k=0;
  for(let j=0;j<nz+2;j++){
   const s=from+(j-1)*.25,p=pointAt(s),h=grade(s);
+  const row=clamp(Math.round(s*4),0,lines.path.length/3-1)*3;
   const c=stageId===3?1:cos(p[2]),sn=stageId===3?0:sin(p[2]);
   for(let i=0;i<nx;i++){
    const x=stageId===2?Math.sign(xs[i])*min(abs(xs[i]),cut(xs[i],s)):xs[i],a=j*nx+i,o=a*stride;
    V[o]=p[0]+c*x;V[o+1]=land(x,s,h);V[o+2]=p[1]-sn*x;V[o+6]=x;V[o+7]=abs(x)-abs(verge(x,s));V[o+8]=s;
+   V[o+9]=lines.path[row];V[o+10]=lines.path[row+1];V[o+11]=lines.path[row+2];
    if(i&&j>1&&j<=nz){ix[k++]=a-nx-1;ix[k++]=a-nx;ix[k++]=a;ix[k++]=a;ix[k++]=a-1;ix[k++]=a-nx-1}
   }
  }
@@ -565,7 +597,7 @@ function makeGround(from,len){
   let x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx,d=(y<0?-1:1)/max(.00001,sqrt(x*x+y*y+z*z));
   V[a+3]=x*d;V[a+4]=y*d;V[a+5]=z*d
  }
- return mesh(V,[3,3,3],ix)
+ return mesh(V,[3,3,3,3],ix)
 }
 function roadsideKit(){
  const g=document.createElement('canvas');g.width=1024;g.height=1024;
@@ -1662,10 +1694,13 @@ function resize(){
 }
 function draw(){
  rearView();
+ const end=longStage()?fullLength:540;
+ const reach=linesOn&&!document.body.classList.contains('clean')?min(104,end-z):0;
  gl.bindFramebuffer(gl.FRAMEBUFFER,frame.f);gl.viewport(0,0,...U.res);
  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  gl.disable(gl.DEPTH_TEST);programs.sky();screen();
- gl.enable(gl.DEPTH_TEST);if(stageId===2)mountains();if(isBot())terraAlta();(isBot()?programs.gravelRoad:programs.track)();road();programs.pole();stakes();renderSigns();detail();programs.forest();forest();
+ gl.enable(gl.DEPTH_TEST);if(stageId===2)mountains();if(isBot())terraAlta();
+ (isBot()?programs.gravelRoad:programs.track)({guideRange:[z,reach]});road();programs.pole();stakes();renderSigns();detail();programs.forest();forest();
  if(chase)outerCar();
  if(U.test===0){
  gl.depthMask(false);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);
@@ -1678,6 +1713,7 @@ function draw(){
  dirty=false;
 }
 async function init(){
+ U.guideRange=[0,0]; // No guidance on the shadow map or in the rear-view mirror.
  let defs={gravelRoad:[groundVS,gravelFS],terra:[terraVS,terraFS],board:[poleVS,boardFS],exterior:[bodyVS,bodyFS],plume:[plumeVS,plumeFS],alps:[alpsVS,alpsFS],meter:[dashVS,dashFS],sky:[quad,skyFS],track:[groundVS,groundFS],forest:[forestVS,forestFS],pole:[poleVS,poleFS],prop:[propVS,propFS],particle:[particleVS,particleFS],mist:[mistVS,mistFS],car:[cabinVS,cabinFS],post:[quad,postFS]};
  for(let k in defs)programs[k]=prog(...defs[k]);
  await Promise.all(Object.entries(data.images).map(async ([k,url])=>{textures[k]=await imageTex(url,k!=='sky'&&k!=='trees'&&k!=='canopy'&&k!=='botrelief')}));
@@ -1702,7 +1738,65 @@ function resetCalls(){
  if(engineMix)engineMix.stopCalls();
  spokenIndex=0;saidFinish=false;saidStraight=-1;
  if(!paceBooks.has(stageId))paceBooks.set(stageId,buildPaceBook(longStage()?fullLength:540));
- paceBook=paceBooks.get(stageId)
+ paceBook=paceBooks.get(stageId);
+ if(!lineBooks.has(stageId))lineBooks.set(stageId,buildLines(longStage()?fullLength:540));
+ lines=lineBooks.get(stageId)
+}
+// Offsets are measured in the same local frame as the car, positive to the right.
+// Keep the exit of one bend continuous with the entry of the next.
+const lineBooks=new Map();
+let lines,linesOn=true,brakeTime=0,driftEnd=-5;
+function buildLines(length){
+ const path=new Float32Array((length*4+1)*3),drifts=[],turns=[];
+ const safe=min(1.56,laneWidth()-1.68);
+ for(const n of paceBook){
+  if(n.apex<10||n.apex>=length-5)continue;
+  const prev=turns.at(-1);
+  if(prev&&n.apex-prev.apex<18){
+   if(prev.rate*prev.angle>=n.rate*n.angle)continue;
+   turns.pop()
+  }
+  turns.push(n)
+ }
+ const knots=[[0,0]];
+ for(const [i,n] of turns.entries()){
+  const sign=n.dir,tip=n.apex;
+  const pull=safe*clamp(.2+18*n.rate+.15*n.angle,.24,1);
+  const [last]=knots.at(-1),gap=tip-last;
+  if(gap>40)knots.push([tip-min(30,gap*.46),-sign*pull*.58]);
+  knots.push([tip,sign*pull]);
+  const next=turns[i+1]?.apex??length,out=next-tip;
+  if(out>76)knots.push([tip+26,-sign*pull*.51]);
+  if(out>112)knots.push([tip+55,0],[next-52,0]);
+  const tight=stageId===2?n.rate>=.025&&n.angle>=.8:n.rate>=(stageId===0?.014:.016)&&n.angle>=.5;
+  if(!tight||tip<35||tip>length-12)continue;
+  let entry=tip;
+  while(entry>max(n.start,tip-24)&&sign*bendRate(entry-7,12)>=max(.01,n.rate*.52))entry-=2;
+  entry=clamp(entry,tip-24,tip-9);
+  drifts.push({entry,tip,sign})
+ }
+ knots.push([length,0]);
+ let k=0;
+ for(let j=0;j<=length*4;j++){
+  const s=j*.25;
+  while(knots[k+1][0]<s)k++;
+  const [a,x]=knots[k],[b,y]=knots[k+1];
+  path[j*3]=mix(x,y,S(a,b,s))
+ }
+ for(const [i,d] of drifts.entries()){
+  const {entry,tip,sign}=d;
+  d.begin=max(0,entry-33,i?(drifts[i-1].tip+tip)*.5:0);
+  d.end=min(length,tip+34,drifts[i+1]?(tip+drifts[i+1].tip)*.5:length);
+  d.entry=max(entry,d.begin+2);
+  for(let j=d.begin*4;j<d.end*4;j++){
+   const s=j*.25,normal=path[j*3],blend=S(d.begin,min(d.begin+12,tip),s)*(1-S(max(tip,d.end-14),d.end,s));
+   const arc=-safe+.99*safe*S(entry-6,tip+4,s)-.68*safe*S(tip+4,tip+22,s);
+   const wide=sign*clamp(min(arc,sign*normal-.65),-safe,safe);
+   path[j*3+1]=mix(normal,wide,blend);
+   path[j*3+2]=blend*S(.15,.5,abs(wide-normal))
+  }
+ }
+ return {path,drifts}
 }
 function buildPaceBook(length){
  // A 12 m baseline filters centre-line noise. Join shallow gaps in a
@@ -2019,12 +2113,14 @@ function setAssisted(on){
 }
 function recoverRoad(){
  if(phase!=='active'&&phase!=='pause')return;
+ brakeTime=0;driftEnd=-5;
  lat=vx=turn=speed=rearLock=slip=driftRate=skid=slowing=headingError=bankSide=0;
  assistBlend=+assisted;
  transmission.reset();transmission.gear=1;transmission.rpm=transmission.idle;
  dirty=true
 }
 function startDynamics(){
+ brakeTime=0;driftEnd=-5;
  elapsed=z=lat=vx=turn=distance=rearLock=slip=driftRate=rearRoll=frontRoll=skid=peak=0;
  headingError=bankSide=0;assistBlend=+assisted;
  waiting=longStage();lastSplit=splitTime=slowing=0;splits=[];lastStore=-1;
@@ -2102,6 +2198,7 @@ function move(dt){
  if(waiting&&!gas)return;
  waiting=false;
  const lock=+handKeys();
+ brakeTime=lock?brakeTime+dt:0;
  assistBlend=mix(assistBlend,+assisted,1-exp(-dt*9));
  const s=clamp(speed/maxSpeed,0,1),grip=S(0,5,speed),direction=assisted?bendRate(z-2,10):0;
  const corner=clamp(direction*speed*speed,-85,85);
@@ -2114,6 +2211,7 @@ function move(dt){
  driftRate+=dt*((target-slip)*(lock?49:14*recover)-driftRate*(lock?9.3:5.8));
  slip=clamp(slip+dt*driftRate,-.64,.64)*(.9995-.026*(1-grip));
  skid=clamp(abs(slip)*1.75+rearLock*.37,0,1)*grip;
+ if(lock&&abs(slip)>.065)driftEnd=elapsed;
  const centrifugal=signAbs(corner)*max(0,abs(corner)-9.7);
  const drag=.31+speed*.009+speed*speed*.00065;
  const thrust=gas*(transmission.cut>0?.015:1)*(8.4-3.64*s)*(1-rearLock*.92);
@@ -2238,12 +2336,66 @@ function guide(){
  }
  ctx.fillStyle='#ffbf47';ctx.beginPath();ctx.moveTo(110,158);ctx.lineTo(98,187);ctx.lineTo(110,182);ctx.lineTo(122,187);ctx.closePath();ctx.fill()
 }
+const touchUI=matchMedia('(pointer:coarse)');
+const touchKeys=[...document.querySelectorAll('#touch [data-key]')];
+let previousTip='';
+function driftPrompt(){
+ if(!linesOn||waiting||speed<6||phase==='done'||phase==='idle'||bankSide)return null;
+ const held=handKeys();
+ if(held&&brakeTime>=.25){
+  return {label:'松开手刹',keys:[keys.has('KeyX')?'X':'Shift'],sign:signAbs(slip)||signAbs(turn),release:true}
+ }
+ if(!held&&elapsed-driftEnd<1.25){
+  if(abs(slip)>.075){
+   const sign=slip>0?-1:1;
+   return {label:sign>0?'向右反打':'向左反打',sign,keys:[sign>0?'D':'A'],recover:true}
+  }
+  return {label:'回正补油',keys:['W'],recover:true,sign:0}
+ }
+ if(speed<8)return null;
+ const lead=clamp(speed*2.2,23,88),zone=clamp(speed*.41,4,12);
+ for(const [i,d] of lines.drifts.entries()){
+  const dist=d.entry-z;
+  if(dist>lead||(i&&z<lines.drifts[i-1].tip))return null;
+  if(dist< -zone||z>=d.tip-2)continue;
+  const now=dist<=zone,sign=d.sign;
+  return {label:now?(sign>0?'向右漂移':'向左漂移'):(sign>0?'准备右漂':'准备左漂'),sign,now,
+   keys:[sign>0?'D':'A',keys.has('KeyX')?'X':'Shift'],
+   meters:now?'':Math.ceil(dist/5)*5+' m',fill:now?1:clamp(1-dist/lead,0,1)}
+ }
+ return null
+}
+function drawDriftPrompt(){
+ const cue=$('driftCue'),tip=driftPrompt();
+ const codes={A:'KeyA',D:'KeyD',Shift:'ShiftLeft',X:'KeyX',W:'KeyW'};
+ const touchNames={A:'◀',D:'▶',Shift:'手刹',X:'手刹',W:'油门'};
+ const active=tip?.keys.map(k=>keys.has(codes[k])||(k==='Shift'&&handKeys()));
+ const id=tip?[tip.label,tip.keys,active,touchUI.matches].join('|'):'';
+ if(id!==previousTip){
+  previousTip=id;cue.classList.toggle('hidden',!tip);
+  for(const btn of touchKeys)btn.classList.toggle('cueKey',!!tip&&!tip.release&&!!(tip.now||tip.recover)&&tip.keys.some(k=>codes[k]===btn.dataset.key));
+  if(tip){
+   cue.classList.toggle('right',tip.sign>0);
+   cue.classList.toggle('recover',!!tip.recover);
+   cue.querySelector('svg').style.display=tip.release||!tip.sign?'none':'';
+   $('driftLabel').textContent=tip.label;
+   const caps=tip.keys.map((k,i)=>'<kbd class="'+(active[i]?'held':'')+'">'+(touchUI.matches?touchNames[k]:k)+'</kbd>');
+   $('driftKeys').innerHTML=caps.join(tip.now?' + 轻点 ':' + ')
+  }
+ }
+ if(tip){
+  $('driftMeters').textContent=tip.meters||'';
+  cue.style.setProperty('--fill',tip.fill??1)
+ }
+ return !!tip
+}
 function renderHUD(){
  const full=longStage();
  $('remaining').textContent=full?raceTime(elapsed):(10-elapsed).toFixed(2)+' s';
  $('progress').style.width=(full?100*z/fullLength:elapsed*10)+'%';
  const hint=waiting?'按 W 或 ↑ 起步':rearLock>.16?'手刹':abs(slip)>.078?'漂移　'+Math.round(abs(slip)*180/PI)+'°':full&&splitTime&&elapsed-splitTime<4?'分段 '+lastSplit+'　'+raceTime(splitTime):'';
- $('action').textContent=hint;$('action').classList.toggle('hidden',!hint);
+ const prompting=drawDriftPrompt();
+ $('action').textContent=hint;$('action').classList.toggle('hidden',!hint||prompting);
  if(!full)return;
  $('trip').textContent=(z/1000).toFixed(2)+' / '+(fullLength/1000).toFixed(2)+' km';
  $('partial').textContent=lastSplit<sectorLines.length-1?'计时点 '+(lastSplit+1)+'　'+((sectorLines[lastSplit]-z)/1000).toFixed(2)+' km':'终点　'+(max(0,fullLength-z)/1000).toFixed(2)+' km';
@@ -2312,6 +2464,24 @@ for(const el of [assistButton,$('liveAssist')])el.onclick=()=>{el.blur();toggleA
 $('recover').onclick=()=>{$('recover').blur();recoverCar()};
 try{if(localStorage.getItem(assistPref)==='0')setAssisted(false)}catch{}
 paintAssist();
+const linePref='frostline.lines.v1';
+try{linesOn=localStorage.getItem(linePref)!=='0'}catch{}
+function paintLines(){
+ for(const el of [$('lineToggle'),$('liveLines')]){
+  el.innerHTML='<span><i></i>走线</span><span class="slide"><i></i>漂移</span><em>关</em><kbd>L</kbd>';
+  el.setAttribute('aria-pressed',String(linesOn));
+  el.setAttribute('aria-label','走线和漂移提示');
+  el.title=(linesOn?'关闭':'开启')+'走线与漂移提示（L）　青蓝实线为走线，橙色虚线为漂移线。入弯按 A 或 D，轻点 Shift 或 X。'
+ }
+ dirty=true
+}
+function toggleLines(){
+ if(!ready)return;
+ linesOn=!linesOn;menu(false);paintLines();
+ try{localStorage.setItem(linePref,linesOn?'1':'0')}catch{}
+}
+for(const el of [$('lineToggle'),$('liveLines')])el.onclick=()=>{el.blur();toggleLines()};
+paintLines();
 function reset(start){
  phase=start?'active':'idle';startDynamics();lastNote=-1;keys.clear();prev=performance.now();clock=choices[mode][2];menu(false);
  document.body.classList.toggle('active',start);$('finish').classList.add('hidden');$('cta').textContent='开始驾驶';dirty=true;
@@ -2355,6 +2525,7 @@ window.addEventListener('keydown',e=>{
  if(e.repeat)return;
  if(key==='KeyV'){changeVoice();return}
  if(key==='KeyG'){toggleAssist();return}
+ if(key==='KeyL'){toggleLines();return}
  if(key==='KeyB'){recoverCar();return}
  if(phase!=='active'&&(key==='KeyQ'||key==='KeyE')){switchStage(stageOrder[(stageOrder.indexOf(stageId)+(key==='KeyQ'?4:1))%5]);return}
  if((key==='KeyW'||key==='ArrowUp')&&longStage()&&phase==='idle')reset(true);

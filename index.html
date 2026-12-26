@@ -252,6 +252,66 @@ body:has(#panel:not(.folded)) #keysTip,body:has(#result:not(.hidden)) #keysTip,b
 @media(max-height:530px){#action{font-size:11px}}
 @media(max-width:450px){#action{top:23%}}
 
+.lineSwitch{height:39px;font-size:13px;font-weight:600;gap:12px;background:#091724d9;border:1px solid #d8edff40;border-radius:4px;padding:0 12px;white-space:nowrap}
+.lineSwitch span{display:flex;gap:6px;align-items:center}
+.lineSwitch i{display:block;width:20px;height:3px;background:#36e7ff}
+.lineSwitch .slide i{background:repeating-linear-gradient(90deg,#ff812f 0 8px,transparent 8px 12px)}
+.lineSwitch[aria-pressed=false] span{opacity:.63;filter:grayscale(1)}
+.lineSwitch[aria-pressed=false] .slide,.lineSwitch[aria-pressed=true] em{display:none}
+.lineSwitch em{font-style:normal;color:#bac2cf}
+.lineSwitch:hover{border-color:#fff9}
+#lineToggle{margin-left:9px}
+#panel:not(.folded) #lineToggle{display:none}
+#liveLines{position:absolute;right:calc(3.1% + 346px);top:max(15px,3.8vh);height:36px}
+#driftCue{--tone:#ff852f;position:absolute;top:max(84px,11.5vh);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:11px;height:50px;white-space:nowrap;background:linear-gradient(100deg,#231e20f5,#091524e8 65%);border:1px solid #ffffff29;border-radius:5px;box-shadow:0 3px 14px #14121d30;padding:0 16px 2px 12px;overflow:hidden}
+#driftCue:after{content:"";position:absolute;bottom:0;left:0;right:0;transform-origin:left;transform:scaleX(var(--fill,1));height:3px;background:var(--tone)}
+#driftCue svg{color:var(--tone);stroke-width:2.6;width:25px;height:25px}
+#driftCue.right svg{transform:scaleX(-1)}
+#driftCue.recover{--tone:#44e5ff}
+#driftCue strong{color:var(--tone);font-size:17px;letter-spacing:.04em}
+#driftCue small{font:700 16px Consolas,monospace}
+#driftCue small:empty{display:none}
+#driftKeys{display:flex;align-items:center;gap:6px;font-weight:600}
+#driftKeys kbd{background:#fafcff;color:#101d27;font:800 15px/25px "Segoe UI",sans-serif;min-width:27px;padding:0 7px;box-shadow:0 2px #778493}
+#driftKeys kbd.held,#touch .cueKey{background:#ff8e39;color:#181512;border-color:#ffba71}
+#touch .cueKey:active{background:#ffe2ac}
+@media(max-width:1100px),(max-height:600px){
+ .lineSwitch{height:32px;padding:0 9px;font-size:12px;gap:9px}
+ #liveLines{width:36px;padding:0;gap:4px;flex-direction:column}
+ #liveLines span{gap:0;font-size:0}
+ #liveLines kbd,#liveLines em{display:none}
+ #liveLines[aria-pressed=false] .slide{display:flex}
+ #liveLines[aria-pressed=false]:after{content:"";position:absolute;width:25px;height:2px;background:white;transform:rotate(-45deg)}
+ .lineSwitch kbd{display:none}
+ #driftCue{height:42px;top:max(83px,15vh);gap:8px}
+ #driftCue strong{font-size:15px}
+}
+@media(max-width:830px),(max-height:520px){#liveLines{right:calc(3.1% + 299px)}}
+@media(max-width:850px),(max-height:560px){
+ #driftCue{padding:0 10px 2px 8px;gap:6px;height:37px;top:max(66px,16vh)}
+ #driftKeys{gap:4px;font-size:12px}
+ #driftKeys kbd{font-size:13px;line-height:20px;padding:0 5px;min-width:22px}
+ #driftCue strong,#driftCue small{font-size:13px}#driftCue svg{width:18px;height:18px}
+}
+@media(max-height:559px),(min-aspect-ratio:2/1){
+ body.external.long #driftCue{top:31%}
+}
+@media(max-width:680px){
+ #liveLines{right:calc(3.1% + 269px)}
+ #driftCue,body.external.long #driftCue{top:max(96px,24vh)}
+ #lineToggle{padding:0 7px;gap:7px}
+ #lineToggle i{width:16px}
+}
+@media(max-width:530px){
+ #liveLines{top:max(59px,calc(3.8vh + 44px));right:3.1%}
+ #running #remaining{top:max(68px,calc(3.8vh + 53px));right:calc(3.1% + 44px)}
+ #recover{top:max(103px,calc(3.8vh + 88px));right:3.1%}
+ #driftCue,body.external.long #driftCue{top:max(145px,21vh)}
+}
+@media(max-width:360px){#lineToggle{margin-left:4px;font-size:11px}#lineToggle span{gap:3px}#pickerButton{padding-inline:5px}}
+@media(max-width:530px) and (orientation:landscape){#driftCue,body.external.long #driftCue{top:62px}#running #remaining{top:109px;right:3.1%}#recover{top:145px}}
+@media(pointer:coarse){.lineSwitch kbd{display:none}}
+
 </style>
 </head>
 <body class="external">
@@ -272,6 +332,7 @@ body:has(#panel:not(.folded)) #keysTip,body:has(#result:not(.hidden)) #keysTip,b
  <div id="trackLine"><button id="pickerButton" aria-expanded="true" aria-controls="grid" title="展开或收起赛道">
  <svg viewBox="0 0 24 24"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zm6-3v15m6-12v15"/></svg>
  <b>选择赛道</b><span id="currentCourse" aria-live="polite"></span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+ <button id="lineToggle" class="lineSwitch" aria-keyshortcuts="L"></button>
  <div class="navhelp"><kbd>Q</kbd> <kbd>E</kbd>　切换赛道</div>
  <a id="source" target="_blank" href="https://www.openstreetmap.org/copyright" rel="noopener noreferrer">© OpenStreetMap contributors</a>
  </div>
@@ -288,6 +349,8 @@ body:has(#panel:not(.folded)) #keysTip,body:has(#result:not(.hidden)) #keysTip,b
 </footer>
 </div>
 <div id="running">
+<button id="liveLines" class="lineSwitch" aria-keyshortcuts="L"></button>
+<div id="driftCue" class="hidden"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 20v-4q0-8-9-8H3m5-5L3 8l5 5"/></svg><strong id="driftLabel"></strong><small id="driftMeters"></small><span id="driftKeys"></span></div>
 <button class="small voice" id="liveVoice" aria-label="语音路书" aria-keyshortcuts="V"></button>
 <button id="liveAssist" class="clock assist" aria-pressed="true" aria-keyshortcuts="G"></button>
 <button id="recover" class="clock hidden" title="回到当前路段中央，停车并保留用时（B）" aria-keyshortcuts="B">回到赛道<kbd>B</kbd></button>
@@ -370,7 +433,7 @@ body:has(#panel:not(.folded)) #keysTip,body:has(#result:not(.hidden)) #keysTip,b
   // Other stages defer the light atlas until Bot is selected.
   data.botLighting=assets.botLighting||botLighting[0];
   window.rallyAssets=data;status.textContent='准备发车';
-  const game=document.createElement('script');game.src='rally.js?rev=bot-e5dd5c7f';game.onerror=stop;document.body.append(game)
+  const game=document.createElement('script');game.src='rally.js?rev=lines1';game.onerror=stop;document.body.append(game)
  }catch(e){console.error(e);stop()}
 })();
 </script></body></html>
